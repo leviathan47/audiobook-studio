@@ -40,6 +40,12 @@ MAX_UPLOAD_SIZE = 25 * 1024 * 1024
 ALLOWED_EXTENSIONS = {".pdf", ".epub", ".txt"}
 
 VOICE_DEFAULT = "en-US-AriaNeural"
+ALLOWED_VOICES = {
+    "en-US-AriaNeural",
+    "en-US-GuyNeural",
+    "en-US-JennyNeural",
+    "en-GB-RyanNeural",
+}
 
 FFMPEG_PATH = (
     shutil.which("ffmpeg")
@@ -332,10 +338,15 @@ async def generate_audiobook(
     extension = Path(original_name).suffix.lower()
 
     if extension not in ALLOWED_EXTENSIONS:
-
         raise HTTPException(
             status_code=400,
             detail="Only PDF, EPUB and TXT files are supported."
+        )
+
+    if voice not in ALLOWED_VOICES:
+        raise HTTPException(
+            status_code=400,
+            detail="The selected narrator is not available."
         )
 
     content = await file.read()
@@ -368,11 +379,15 @@ async def generate_audiobook(
             NamedBytesIO(content, original_name)
         )
 
-    except Exception as error:
-
+    except (ValueError, RuntimeError):
         raise HTTPException(
             status_code=400,
-            detail=f"Could not read this book: {error}"
+            detail="Could not read this book. Check that the file is a valid, unencrypted PDF, EPUB or TXT."
+        )
+    except Exception:
+        raise HTTPException(
+            status_code=400,
+            detail="The uploaded book could not be processed."
         )
 
     chapters = [

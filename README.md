@@ -77,6 +77,10 @@ GitHub Actions runs these checks on pushes to `main` and `sonora/**` branches an
 
 Before accepting real customer books or payments, Sonora needs persistent job workers/queue, database-backed job state, authentication and authorization, per-user private object storage, upload scanning and stronger resource limits, rate limiting, observability, backups, retention/deletion controls, and payment/webhook integration. The current local audio routes are not user-authenticated.
 
+## Cloud library foundation
+
+The initial Supabase schema, private Storage bucket policies, and setup notes are in [`docs/supabase-cloud-library.md`](docs/supabase-cloud-library.md). This is not yet a live authentication or cloud-storage integration; the existing local-file API must be migrated and protected before multi-user deployment.
+
 ## Git hygiene
 
 Do not commit `.env` files, credentials, uploaded books, generated audio, or the local `output/` directory. Keep secrets in environment variables and use `.env.example` only for placeholder names.

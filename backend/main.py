@@ -622,6 +622,38 @@ def get_audiobook_chapters(audiobook_id: str):
     ]
 
 
+@app.get("/api/audiobooks/{audiobook_id}/chapters/{chapter_index}/download")
+def download_chapter(audiobook_id: str, chapter_index: int):
+    data = _load_metadata(audiobook_id)
+
+    for chapter in data.get("chapters", []):
+        if chapter.get("index") == chapter_index:
+            if chapter.get("status") != "completed":
+                raise HTTPException(
+                    status_code=409,
+                    detail="This chapter is not ready to download."
+                )
+
+            audio_path = OUTPUT_DIR / chapter["audio_filename"]
+            if not audio_path.is_file():
+                raise HTTPException(
+                    status_code=404,
+                    detail="Chapter audio file was not found."
+                )
+
+            filename = (
+                f"{chapter_index:03d} - "
+                f"{_safe_filename(chapter.get('title') or 'chapter')}.mp3"
+            )
+            return FileResponse(
+                audio_path,
+                media_type="audio/mpeg",
+                filename=filename
+            )
+
+    raise HTTPException(status_code=404, detail="Chapter not found.")
+
+
 @app.get("/api/audiobooks/{audiobook_id}/chapters/{chapter_index}")
 def get_chapter(audiobook_id: str, chapter_index: int):
 

@@ -41,7 +41,26 @@ npm run dev
 
 Open the Vite URL printed in the terminal (normally http://localhost:5173).
 
+To point the frontend at another API host, copy `frontend/.env.example` to `frontend/.env.local`, set `VITE_API_URL`, and restart the Vite server. The default remains `http://127.0.0.1:8000`.
+
 The API health endpoint is http://127.0.0.1:8000/api/health and interactive API documentation is at http://127.0.0.1:8000/docs.
+
+## Automated checks
+
+Run the Python extraction tests from the repository root:
+
+```powershell
+python -m pytest -q
+```
+
+Run the frontend checks from `frontend/`:
+
+```powershell
+npm run lint
+npm run build
+```
+
+GitHub Actions runs these checks on pushes to `main` and `sonora/**` branches and on pull requests.
 
 ## Current MVP limits
 

@@ -124,7 +124,6 @@ const [generationMessage, setGenerationMessage] = useState("");
 const [generationError, setGenerationError] = useState("");
 
 const [generationProgress, setGenerationProgress] = useState(0);
-const [generationBookId, setGenerationBookId] = useState(null);
 const [generationChapters, setGenerationChapters] = useState([]);
 
   const [currentBook, setCurrentBook] = useState(null);

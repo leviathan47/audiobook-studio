@@ -1669,6 +1669,19 @@ button {
   color: rgba(255, 255, 255, 0.75);
 }
 
+.chapter-download {
+  color: var(--gold);
+  font-size: 11px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: opacity 160ms ease;
+}
+
+.chapter-download:hover {
+  opacity: 0.75;
+  text-decoration: underline;
+}
+
 .chapter-status {
   white-space: nowrap;
   color: rgba(255, 255, 255, 0.45);

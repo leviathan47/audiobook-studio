@@ -22,7 +22,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
 from app.core.extractor import extract_chapters
-from app.core.speech import generate_audio
+from app.core.speech import available_voice_ids, generate_audio
 
 
 # ==========================================
@@ -40,12 +40,7 @@ MAX_UPLOAD_SIZE = 25 * 1024 * 1024
 ALLOWED_EXTENSIONS = {".pdf", ".epub", ".txt"}
 
 VOICE_DEFAULT = "en-US-AriaNeural"
-ALLOWED_VOICES = {
-    "en-US-AriaNeural",
-    "en-US-GuyNeural",
-    "en-US-JennyNeural",
-    "en-GB-RyanNeural",
-}
+ALLOWED_VOICES = available_voice_ids()
 
 FFMPEG_PATH = (
     shutil.which("ffmpeg")

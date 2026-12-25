@@ -1,0 +1,3 @@
+# Optional local Kokoro voice engine. Install separately from requirements.txt.
+kokoro>=0.9.4
+soundfile

@@ -28,6 +28,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import "./App.css";
 
 const API = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
+const DONATE_URL = import.meta.env.VITE_DONATE_URL || "";
 
 const sampleBooks = [
   {
@@ -1106,10 +1107,52 @@ const [generationAudiobookId, setGenerationAudiobookId] = useState(null);
               <div className="narrator-grid">
 
                 {[
-                  ["en-US-AriaNeural", "Aria", "American · Female", "A"],
-                  ["en-US-GuyNeural", "Guy", "American · Male", "G"],
-                  ["en-US-JennyNeural", "Jenny", "American · Female", "J"],
-                  ["en-GB-RyanNeural", "Ryan", "British · Male", "R"]
+                  ["en-US-AriaNeural", "Aria", "Edge · American female", "A"],
+                  ["en-US-GuyNeural", "Guy", "Edge · American male", "G"],
+                  ["en-US-JennyNeural", "Jenny", "Edge · American female", "J"],
+                  ["en-GB-RyanNeural", "Ryan", "Edge · British male", "R"],
+                  ["kokoro:af_heart", "Heart", "Kokoro · American female", "H"],
+                  ["kokoro:af_bella", "Bella", "Kokoro · American female", "B"],
+                  ["kokoro:af_nicole", "Nicole", "Kokoro · American female", "N"],
+                  ["kokoro:af_sarah", "Sarah", "Kokoro · American female", "S"],
+                  ["kokoro:af_sky", "Sky", "Kokoro · American female", "S"],
+                  ["kokoro:af_alloy", "Alloy", "Kokoro · American female", "A"],
+                  ["kokoro:af_aoede", "Aoede", "Kokoro · American female", "A"],
+                  ["kokoro:af_kore", "Kore", "Kokoro · American female", "K"],
+                  ["kokoro:af_nova", "Nova", "Kokoro · American female", "N"],
+                  ["kokoro:af_river", "River", "Kokoro · American female", "R"],
+                  ["kokoro:am_adam", "Adam", "Kokoro · American male", "A"],
+                  ["kokoro:am_echo", "Echo", "Kokoro · American male", "E"],
+                  ["kokoro:am_eric", "Eric", "Kokoro · American male", "E"],
+                  ["kokoro:am_fenrir", "Fenrir", "Kokoro · American male", "F"],
+                  ["kokoro:am_liam", "Liam", "Kokoro · American male", "L"],
+                  ["kokoro:am_michael", "Michael", "Kokoro · American male", "M"],
+                  ["kokoro:am_onyx", "Onyx", "Kokoro · American male", "O"],
+                  ["kokoro:am_puck", "Puck", "Kokoro · American male", "P"],
+                  ["kokoro:bf_alice", "Alice", "Kokoro · British female", "A"],
+                  ["kokoro:bf_emma", "Emma", "Kokoro · British female", "E"],
+                  ["kokoro:bf_isabella", "Isabella", "Kokoro · British female", "I"],
+                  ["kokoro:bf_lily", "Lily", "Kokoro · British female", "L"],
+                  ["kokoro:bm_daniel", "Daniel", "Kokoro · British male", "D"],
+                  ["kokoro:bm_fable", "Fable", "Kokoro · British male", "F"],
+                  ["kokoro:bm_george", "George", "Kokoro · British male", "G"],
+                  ["kokoro:bm_lewis", "Lewis", "Kokoro · British male", "L"],
+                  ["kokoro:hf_alpha", "Alpha", "Kokoro · Hindi female", "A"],
+                  ["kokoro:hf_beta", "Beta", "Kokoro · Hindi female", "B"],
+                  ["kokoro:hm_omega", "Omega", "Kokoro · Hindi male", "O"],
+                  ["kokoro:hm_psi", "Psi", "Kokoro · Hindi male", "P"],
+                  ["kokoro:jf_alpha", "Alpha", "Kokoro · Japanese female", "A"],
+                  ["kokoro:jf_gongitsune", "Gongitsune", "Kokoro · Japanese female", "G"],
+                  ["kokoro:jf_nezumi", "Nezumi", "Kokoro · Japanese female", "N"],
+                  ["kokoro:jf_tebukuro", "Tebukuro", "Kokoro · Japanese female", "T"],
+                  ["kokoro:jm_kumo", "Kumo", "Kokoro · Japanese male", "K"],
+                  ["kokoro:ef_dora", "Dora", "Kokoro · Spanish female", "D"],
+                  ["kokoro:em_alex", "Alex", "Kokoro · Spanish male", "A"],
+                  ["kokoro:ff_siwis", "Siwis", "Kokoro · French female", "S"],
+                  ["kokoro:if_sara", "Sara", "Kokoro · Italian female", "S"],
+                  ["kokoro:im_nicola", "Nicola", "Kokoro · Italian male", "N"],
+                  ["kokoro:pf_dora", "Dora", "Kokoro · Portuguese female", "D"],
+                  ["kokoro:pm_alex", "Alex", "Kokoro · Portuguese male", "A"]
                 ].map(([id, name, accent, letter]) => (
                   <button
                     key={id}
@@ -1377,6 +1420,12 @@ const [generationAudiobookId, setGenerationAudiobookId] = useState(null);
       </AnimatePresence>
 
       {/* MINI PLAYER */}
+
+      {DONATE_URL && (
+        <a className="sonora-donate-link" href={DONATE_URL} target="_blank" rel="noreferrer">
+          Support Sonora
+        </a>
+      )}
 
       <footer className="mini-player">
 

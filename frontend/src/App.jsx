@@ -251,7 +251,13 @@ const [generationAudiobookId, setGenerationAudiobookId] = useState(null);
             setPendingSeek(saved.time);
             playChapter({ ...savedChapter, resumeTime: saved.time });
           } else if (!saved.chapterIndex) {
-            setPendingSeek(saved.time);
+            if (audioRef.current?.readyState >= 1) {
+              const safeSeek = Math.min(saved.time, audioRef.current.duration || saved.time);
+              audioRef.current.currentTime = safeSeek;
+              setCurrentTime(safeSeek);
+            } else {
+              setPendingSeek(saved.time);
+            }
           }
         }
       } catch (error) {

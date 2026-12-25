@@ -133,6 +133,8 @@ const [generationAudiobookId, setGenerationAudiobookId] = useState(null);
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(0.8);
   const [playerOpen, setPlayerOpen] = useState(false);
+  const [playerChapters, setPlayerChapters] = useState([]);
+  const [chaptersLoading, setChaptersLoading] = useState(false);
 
   const fileInputRef = useRef(null);
   const audioRef = useRef(null);
@@ -207,7 +209,7 @@ const [generationAudiobookId, setGenerationAudiobookId] = useState(null);
     setSearchOpen(false);
   }
 
-  function selectBook(book) {
+  async function selectBook(book) {
     if (!book.audioUrl) {
       alert(
         "This is a sample title. Generate an audiobook to listen to it."
@@ -215,15 +217,49 @@ const [generationAudiobookId, setGenerationAudiobookId] = useState(null);
       return;
     }
 
-    if (currentBook?.audioUrl === book.audioUrl) {
+    if (currentBook?.id === book.id) {
+      setPlayerOpen(true);
       togglePlayback();
       return;
     }
 
     setCurrentBook(book);
     setCurrentTime(0);
+    setDuration(0);
     setPlaying(true);
     setPlayerOpen(true);
+    setPlayerChapters([]);
+    setChaptersLoading(true);
+
+    try {
+      const response = await fetch(`${API}/api/audiobooks/${book.id}/chapters`);
+      if (!response.ok) {
+        throw new Error("Could not load the chapter list.");
+      }
+      const chapters = await response.json();
+      setPlayerChapters(chapters);
+    } catch (error) {
+      console.error("Could not load chapters:", error);
+    } finally {
+      setChaptersLoading(false);
+    }
+  }
+
+  function playChapter(chapter) {
+    if (chapter.status !== "completed" || !chapter.audio_url || !currentBook) return;
+
+    const audioUrl = chapter.audio_url.startsWith("http")
+      ? chapter.audio_url
+      : new URL(chapter.audio_url, API).toString();
+
+    setCurrentBook({
+      ...currentBook,
+      audioUrl,
+      activeChapterIndex: chapter.index,
+    });
+    setCurrentTime(0);
+    setDuration(0);
+    setPlaying(true);
   }
 
   function togglePlayback() {
@@ -1183,6 +1219,35 @@ const [generationAudiobookId, setGenerationAudiobookId] = useState(null);
             <h2>{currentBook.title}</h2>
 
             <p>{currentBook.author}</p>
+
+            <section className="player-chapter-list">
+              <div className="player-chapter-heading">
+                <strong>CHAPTERS</strong>
+                <span>{playerChapters.length}</span>
+              </div>
+              {chaptersLoading ? (
+                <p className="player-chapter-empty">Loading chapters...</p>
+              ) : playerChapters.length === 0 ? (
+                <p className="player-chapter-empty">No chapter audio is available yet.</p>
+              ) : (
+                playerChapters.map((chapter) => (
+                  <button
+                    className={`player-chapter ${currentBook.activeChapterIndex === chapter.index ? "active" : ""}`}
+                    key={chapter.index}
+                    disabled={chapter.status !== "completed"}
+                    onClick={() => playChapter(chapter)}
+                  >
+                    <span className="player-chapter-number">{String(chapter.index).padStart(2, "0")}</span>
+                    <span className="player-chapter-title">{chapter.title}</span>
+                    <span className="player-chapter-action">
+                      {currentBook.activeChapterIndex === chapter.index && playing
+                        ? "PLAYING"
+                        : chapter.status === "completed" ? "PLAY" : chapter.status.toUpperCase()}
+                    </span>
+                  </button>
+                ))
+              )}
+            </section>
 
             <div className="expanded-controls">
 

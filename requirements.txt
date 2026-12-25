@@ -1,6 +1,12 @@
-streamlit
+# Sonora backend and document processing
+fastapi
+uvicorn[standard]
+python-multipart
 pymupdf
 ebooklib
 beautifulsoup4
 edge-tts
+
+# Legacy Streamlit interface (app/main.py)
+streamlit
 pydub

@@ -1766,3 +1766,33 @@ button {
 .chapter-status.failed {
   color: #e77b7b;
 }
+
+/* Optional community support link */
+.sonora-donate-link {
+  position: fixed;
+  top: 92px;
+  right: 7%;
+  z-index: 45;
+  padding: 9px 15px;
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  color: var(--gold);
+  background: #08090bd9;
+  text-decoration: none;
+  font-size: 11px;
+  letter-spacing: .04em;
+  transition: background .2s ease, color .2s ease;
+}
+
+.sonora-donate-link:hover {
+  color: #08090b;
+  background: var(--gold);
+}
+
+@media (max-width: 640px) {
+  .sonora-donate-link {
+    top: 86px;
+    right: 5%;
+    padding: 7px 11px;
+  }
+}

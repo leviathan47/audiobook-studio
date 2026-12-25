@@ -20,18 +20,14 @@ import {
   ChevronLeft,
   ChevronRight,
   ArrowUpRight,
-  Mic2,
   Library,
-  Compass,
-  Clock,
-  Download,
 } from "lucide-react";
 
 import { AnimatePresence, motion } from "framer-motion";
 
 import "./App.css";
 
-const API = "http://127.0.0.1:8000";
+const API = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
 
 const sampleBooks = [
   {
@@ -128,7 +124,6 @@ const [generationMessage, setGenerationMessage] = useState("");
 const [generationError, setGenerationError] = useState("");
 
 const [generationProgress, setGenerationProgress] = useState(0);
-const [generationBookId, setGenerationBookId] = useState(null);
 const [generationChapters, setGenerationChapters] = useState([]);
 
   const [currentBook, setCurrentBook] = useState(null);
@@ -250,7 +245,6 @@ const [generationChapters, setGenerationChapters] = useState([]);
   setGenerationError("");
   setGenerationMessage("Uploading your manuscript...");
   setGenerationProgress(0);
-  setGenerationBookId(null);
   setGenerationChapters([]);
 
   const formData = new FormData();
@@ -274,7 +268,6 @@ const [generationChapters, setGenerationChapters] = useState([]);
       throw new Error("The server did not return an audiobook ID.");
     }
 
-    setGenerationBookId(data.id);
     setGenerationMessage("Book uploaded. Preparing chapters...");
 
     // Step 2: Monitor audio generation

@@ -349,7 +349,7 @@ async def generate_audiobook(
             detail="The selected narrator is not available."
         )
 
-    content = await file.read()
+    content = await file.read(MAX_UPLOAD_SIZE + 1)
 
     if not content:
 

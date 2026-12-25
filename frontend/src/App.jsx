@@ -135,6 +135,7 @@ const [generationAudiobookId, setGenerationAudiobookId] = useState(null);
   const [playerOpen, setPlayerOpen] = useState(false);
   const [playerChapters, setPlayerChapters] = useState([]);
   const [chaptersLoading, setChaptersLoading] = useState(false);
+  const [pendingSeek, setPendingSeek] = useState(0);
 
   const fileInputRef = useRef(null);
   const audioRef = useRef(null);
@@ -238,6 +239,30 @@ const [generationAudiobookId, setGenerationAudiobookId] = useState(null);
       }
       const chapters = await response.json();
       setPlayerChapters(chapters);
+
+      // Resume the last saved chapter and position on this browser.
+      try {
+        const saved = JSON.parse(localStorage.getItem(`sonora-progress-${book.id}`) || "null");
+        if (saved && Number.isFinite(saved.time) && saved.time > 0) {
+          const savedChapter = chapters.find(
+            (chapter) => chapter.index === saved.chapterIndex && chapter.status === "completed"
+          );
+          if (savedChapter) {
+            setPendingSeek(saved.time);
+            playChapter({ ...savedChapter, resumeTime: saved.time });
+          } else if (!saved.chapterIndex) {
+            if (audioRef.current?.readyState >= 1) {
+              const safeSeek = Math.min(saved.time, audioRef.current.duration || saved.time);
+              audioRef.current.currentTime = safeSeek;
+              setCurrentTime(safeSeek);
+            } else {
+              setPendingSeek(saved.time);
+            }
+          }
+        }
+      } catch (error) {
+        console.warn("Could not restore listening progress:", error);
+      }
     } catch (error) {
       console.error("Could not load chapters:", error);
     } finally {
@@ -257,9 +282,50 @@ const [generationAudiobookId, setGenerationAudiobookId] = useState(null);
       audioUrl,
       activeChapterIndex: chapter.index,
     });
-    setCurrentTime(0);
+    setCurrentTime(chapter.resumeTime || 0);
+    setPendingSeek(chapter.resumeTime || 0);
     setDuration(0);
     setPlaying(true);
+  }
+
+  function handleChapterEnded() {
+    if (!currentBook?.activeChapterIndex) {
+      setPlaying(false);
+      return;
+    }
+
+    const nextChapter = playerChapters.find(
+      (chapter) =>
+        chapter.index > currentBook.activeChapterIndex &&
+        chapter.status === "completed" &&
+        chapter.audio_url
+    );
+
+    if (nextChapter) {
+      playChapter(nextChapter);
+    } else {
+      setPlaying(false);
+    }
+  }
+
+  function handleAudioTimeUpdate() {
+    if (!audioRef.current || !currentBook?.id) return;
+
+    const time = audioRef.current.currentTime;
+    setCurrentTime(time);
+
+    try {
+      localStorage.setItem(
+        `sonora-progress-${currentBook.id}`,
+        JSON.stringify({
+          time,
+          chapterIndex: currentBook.activeChapterIndex || null,
+          updatedAt: Date.now(),
+        })
+      );
+    } catch (error) {
+      console.warn("Could not save listening progress:", error);
+    }
   }
 
   function togglePlayback() {
@@ -478,15 +544,17 @@ const [generationAudiobookId, setGenerationAudiobookId] = useState(null);
         src={currentBook?.audioUrl || ""}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
-        onEnded={() => setPlaying(false)}
-        onTimeUpdate={() => {
-          if (audioRef.current) {
-            setCurrentTime(audioRef.current.currentTime);
-          }
-        }}
+        onEnded={handleChapterEnded}
+        onTimeUpdate={handleAudioTimeUpdate}
         onLoadedMetadata={() => {
           if (audioRef.current) {
             setDuration(audioRef.current.duration);
+            if (pendingSeek > 0) {
+              const safeSeek = Math.min(pendingSeek, audioRef.current.duration || pendingSeek);
+              audioRef.current.currentTime = safeSeek;
+              setCurrentTime(safeSeek);
+              setPendingSeek(0);
+            }
           }
         }}
       />

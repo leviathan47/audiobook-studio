@@ -20,11 +20,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ArrowUpRight,
-  Mic2,
   Library,
-  Compass,
-  Clock,
-  Download,
 } from "lucide-react";
 
 import { AnimatePresence, motion } from "framer-motion";
@@ -250,7 +246,6 @@ const [generationChapters, setGenerationChapters] = useState([]);
   setGenerationError("");
   setGenerationMessage("Uploading your manuscript...");
   setGenerationProgress(0);
-  setGenerationBookId(null);
   setGenerationChapters([]);
 
   const formData = new FormData();
@@ -274,7 +269,6 @@ const [generationChapters, setGenerationChapters] = useState([]);
       throw new Error("The server did not return an audiobook ID.");
     }
 
-    setGenerationBookId(data.id);
     setGenerationMessage("Book uploaded. Preparing chapters...");
 
     // Step 2: Monitor audio generation

@@ -125,6 +125,7 @@ const [generationError, setGenerationError] = useState("");
 
 const [generationProgress, setGenerationProgress] = useState(0);
 const [generationChapters, setGenerationChapters] = useState([]);
+const [generationAudiobookId, setGenerationAudiobookId] = useState(null);
 
   const [currentBook, setCurrentBook] = useState(null);
   const [playing, setPlaying] = useState(false);
@@ -246,6 +247,7 @@ const [generationChapters, setGenerationChapters] = useState([]);
   setGenerationMessage("Uploading your manuscript...");
   setGenerationProgress(0);
   setGenerationChapters([]);
+  setGenerationAudiobookId(null);
 
   const formData = new FormData();
   formData.append("file", selectedFile);
@@ -267,6 +269,8 @@ const [generationChapters, setGenerationChapters] = useState([]);
     if (!data.id) {
       throw new Error("The server did not return an audiobook ID.");
     }
+
+    setGenerationAudiobookId(data.id);
 
     setGenerationMessage("Book uploaded. Preparing chapters...");
 
@@ -1072,6 +1076,16 @@ const [generationChapters, setGenerationChapters] = useState([]);
                 ? "Failed"
                 : "Waiting"}
             </span>
+
+            {chapter.status === "completed" && generationAudiobookId && (
+              <a
+                className="chapter-download"
+                href={`${API}/api/audiobooks/${generationAudiobookId}/chapters/${chapter.index}/download`}
+                download
+              >
+                Download MP3
+              </a>
+            )}
           </div>
         ))}
       </div>

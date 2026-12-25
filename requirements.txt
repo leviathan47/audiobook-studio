@@ -10,3 +10,4 @@ edge-tts
 # Legacy Streamlit interface (app/main.py)
 streamlit
 pydub
+pytest

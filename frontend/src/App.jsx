@@ -159,17 +159,21 @@ const [generationChapters, setGenerationChapters] = useState([]);
 
         const data = await response.json();
 
-        const loadedBooks = data.map((item, index) => ({
-          id: item.id || item.audio_url,
-          title: item.title,
-          author: "Created with Sonora",
-          genre: "Your audiobook",
-          theme: ["gatsby", "1984", "war", "frankenstein"][
-            index % 4
-          ],
-          progress: 0,
-          audioUrl: item.audio_url,
-        }));
+        const loadedBooks = data
+          .filter((item) => item.audio_url)
+          .map((item, index) => ({
+            id: item.id || item.audio_url,
+            title: item.title || "Untitled audiobook",
+            author: "Created with Sonora",
+            genre: "Your audiobook",
+            theme: ["gatsby", "1984", "war", "frankenstein"][
+              index % 4
+            ],
+            progress: 0,
+            audioUrl: item.audio_url.startsWith("http")
+              ? item.audio_url
+              : new URL(item.audio_url, API).toString(),
+          }));
 
         setBooks(loadedBooks);
       } catch (error) {

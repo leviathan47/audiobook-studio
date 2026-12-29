@@ -165,9 +165,12 @@ def build_chapters(document: Document) -> tuple[list[Chapter], dict]:
     middle = [b for b in middle if b.kind != "page"]
     chapters = _split(middle, document.format == "PDF") if any(b.text for b in middle) else []
 
-    for chapter in chapters:
+    bounds = _boundaries(middle, document.format == "PDF")
+    for index, chapter in enumerate(chapters):
+        # Text before the first heading was given the title "Introduction" by Sonora, not by the book.
+        before_first = index == 0 and bool(bounds) and bool(_body(middle[: bounds[0][0]]))
         if chapter.kind == "chapter" and len(chapter.text) < 4000 and FRONT.search(chapter.text) \
-                and not NAMED.match(chapter.title) and chapter in chapters[:4]:
+                and (before_first or not NAMED.match(chapter.title)) and chapter in chapters[:4]:
             chapter.kind, chapter.included = "front", False
             chapter.note = "Looks like a copyright page, left out of the narration"
     for extra, position in ((before, 0), (after, len(chapters) + (1 if before else 0))):

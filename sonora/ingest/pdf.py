@@ -12,6 +12,9 @@ from .text import SCENE_BREAK
 
 PAGE_NUMBER = re.compile(r"^[\s\-–—|\[(]*(?:page\s+)?(\d{1,4}|[ivxlc]{1,7})(?:\s*(?:of|/)\s*\d+)?[\s\-–—|\])]*$", re.I)
 
+BARE_NUMBER = re.compile(r"^(\d{1,3}|(?=[IVXLC])(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3}))\.?$")
+ROMAN = {"I": 1, "V": 5, "X": 10, "L": 50, "C": 100}
+
 
 def _lines(page) -> list[dict]:
     lines = []
@@ -33,25 +36,61 @@ def _lines(page) -> list[dict]:
     return lines
 
 
+def _margin(page: dict, line: dict) -> str | None:
+    if line["y1"] < page["height"] * 0.12:
+        return "header"
+    return "footer" if line["y0"] > page["height"] * 0.88 else None
+
+
+def _value(text: str) -> int | None:
+    """The number a line consists of, such as "7", "7." or "VII"."""
+    match = BARE_NUMBER.match(text)
+    if not match:
+        return None
+    if match.group(1).isdigit():
+        return int(match.group(1))
+    roman = match.group(1).upper()
+    total = sum(-ROMAN[a] if ROMAN[a] < ROMAN.get(b, 0) else ROMAN[a] for a, b in zip(roman, roman[1:] + " "))
+    return total
+
+
+def _mark_numbered_chapters(pages: list[dict]) -> None:
+    """Find chapters headed only by a number: 1, 2, 3 and so on, on lines of their own and on later and later pages.
+
+    Page numbers look the same, but they rise by one on every page, so those are recognised first.
+    """
+    numbers = [(page, line, value) for page in pages for line in page["lines"]
+               if (value := _value(line["text"])) is not None]
+    steps = Counter((_margin(page, line), page["number"] - value) for page, line, value in numbers
+                    if _margin(page, line))
+    page_numbers = {step for step, count in steps.items() if count >= max(3, len(pages) * 0.3)}
+    chain, last_page = [], 0
+    for page, line, value in numbers:
+        if (_margin(page, line), page["number"] - value) in page_numbers:
+            continue
+        if value == len(chain) + 1 and page["number"] > last_page:
+            chain.append(line)
+            last_page = page["number"]
+    if len(chain) >= 3:
+        for line in chain:
+            line["numbered"] = True
+            line["text"] = str(_value(line["text"]))  # "IV." would be read aloud as letters
+
+
 def _strip_margins(pages: list[dict], document: Document) -> None:
     """Remove lines that repeat at the top or bottom of many pages, and page numbers."""
     def key(line):
         return re.sub(r"\d+", "#", line["text"].lower())
 
-    def margin(page, line):
-        if line["y1"] < page["height"] * 0.12:
-            return "header"
-        return "footer" if line["y0"] > page["height"] * 0.88 else None
-
     counts = Counter()
     for page in pages:
-        counts.update({(margin(page, line), key(line)) for line in page["lines"] if margin(page, line)})
+        counts.update({(_margin(page, line), key(line)) for line in page["lines"] if _margin(page, line)})
     needed = max(3, len(pages) * 0.2)
     removed: dict[tuple[str, str], list] = {}
     for page in pages:
         kept = []
         for line in page["lines"]:
-            place = margin(page, line)
+            place = None if line.get("numbered") else _margin(page, line)
             if place and len(pages) > 1 and PAGE_NUMBER.match(line["text"]):
                 removed.setdefault(("Page number", "Page numbers"), []).append(page["number"])
             elif place and counts[(place, key(line))] >= needed and not is_heading_line(line["text"]):
@@ -91,6 +130,7 @@ def read_pdf(data: bytes) -> Document:
         listed = ", ".join(map(str, scanned[:12])) + (" and more" if len(scanned) > 12 else "")
         document.warnings.append(f"These pages are pictures with no readable text, so they are missing: {listed}.")
 
+    _mark_numbered_chapters(pages)
     _strip_margins(pages, document)
 
     sizes = Counter()
@@ -117,7 +157,7 @@ def read_pdf(data: bytes) -> Document:
                 previous = None
                 continue
             is_large = line["size"] in large and len(text) < 120
-            if is_large or is_heading_line(text):
+            if is_large or line.get("numbered") or is_heading_line(text):
                 level = large.index(line["size"]) + 1 if is_large else 1
                 same = previous and previous["heading"] and previous["size"] == line["size"] \
                     and line["y0"] - previous["y1"] < line["size"] and not is_heading_line(text)

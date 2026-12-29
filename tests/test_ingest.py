@@ -122,6 +122,29 @@ def test_pdf_headers_page_numbers_and_hyphens():
     assert any(reason == "Page number" for reason, _ in removed)
 
 
+@pytest.mark.parametrize("numbers", [("1", "2", "3"), ("I.", "II.", "III.")])
+def test_pdf_chapters_headed_only_by_a_number(numbers):
+    pages = []
+    for number in numbers:
+        pages += [[(11, number), (11, "It began here.")], [(11, "It went on."), (11, "And on.")]]
+    chapters, report = chapters_of("a.pdf", make_pdf(pages))
+    assert titles(chapters) == ["1", "2", "3"]
+    assert all("It went on." in c.text for c in chapters)
+    assert any(r["reason"] == "Page number" for r in report["removed"])
+
+
+def test_page_numbers_alone_are_not_chapters():
+    chapters, _ = chapters_of("a.pdf", make_pdf([[(11, f"Some words on a page, {w}.")] for w in "abcdef"]))
+    assert len(chapters) == 1
+
+
+def test_copyright_page_before_the_first_chapter_is_not_narrated():
+    chapters, _ = chapters_of("a.txt", "Copyright 2020 A. Writer. All rights reserved.\n\n"
+                              "Chapter 1\n\nIt began.\n\nChapter 2\n\nIt ended.")
+    assert [c.included for c in chapters] == [False, True, True]
+    assert "All rights reserved" in chapters[0].text
+
+
 def test_pdf_bookmarks_name_the_chapters():
     data = make_pdf([[(11, "It started quietly.")], [(11, "It ended loudly.")]], header="",
                     toc=[[1, "Quiet", 1], [1, "Loud", 2]])

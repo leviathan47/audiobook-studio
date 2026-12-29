@@ -55,6 +55,13 @@ def test_description_is_made_of_sentences():
     assert "Only" not in painter.prompt(made["description"], None)
 
 
+def test_remarks_about_the_book_are_not_painted():
+    assert reader._seen("no specific hair or clothes mentioned, in a simple dress, Fur not described.") == "in a simple dress"
+    figure = {**RAW["figures"][0], "looks": "None mentioned"}
+    made = reader._scene({**RAW, "figures": [figure]}, [], "The Road by A. Writer")
+    assert made["description"].startswith("An illustration of The Road by A. Writer. A snowy") and "a man, waiting" in made["description"]
+
+
 def test_every_chapter_is_shown_to_the_reader():
     chapters = [{"title": f"Part {n}", "text": f"Begin{n} " + "word " * 3000, "included": n != 3} for n in range(1, 91)]
     text = reader.passages(chapters)

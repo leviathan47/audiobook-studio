@@ -147,6 +147,12 @@ def _sentence(text: str) -> str:
     return text[:1].upper() + text[1:].rstrip(".") + "." if text else ""
 
 
+def _seen(text: str) -> str:
+    """Without the reader's remarks about what the book doesn't say, which a painter can't use."""
+    parts = [part.strip(" .") for part in text.split(",")]
+    return ", ".join(part for part in parts if part and not re.search(r"\b(mention|specif|describ|unknown|not stated|none)", part, re.I))
+
+
 def _scene(raw: dict, chapters: list[dict], book: str = "") -> dict | None:
     if not raw["setting"].strip():
         return None
@@ -154,7 +160,7 @@ def _scene(raw: dict, chapters: list[dict], book: str = "") -> dict | None:
     lines = [f"An illustration of {book}." if book else "", _sentence(raw["setting"])]
     for figure in figures:
         who = re.sub(r"\s+", " ", figure["who"]).strip(" .")
-        lines.append(_sentence(", ".join(part for part in (figure["place"], who, figure["looks"].strip(" ."), figure["doing"].strip(" .")) if part)))
+        lines.append(_sentence(", ".join(part for part in (figure["place"], who, _seen(figure["looks"]), figure["doing"].strip(" .")) if part)))
     lines += [_sentence(raw["objects"]), _sentence(raw["light"])]
     number = raw["chapter"]
     chapter = chapters[number - 1]["title"] if 0 < number <= len(chapters) else ""

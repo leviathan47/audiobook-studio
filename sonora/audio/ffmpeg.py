@@ -23,7 +23,17 @@ def find() -> str | None:
     local = os.environ.get("LOCALAPPDATA")
     if local:
         places.append(str(Path(local) / "Microsoft" / "WinGet" / "Links" / "ffmpeg.exe"))
-    return next((str(place) for place in (*places, *_WINDOWS_PLACES) if place and Path(place).is_file()), None)
+    return next((str(place) for place in (*places, *_WINDOWS_PLACES) if place and Path(place).is_file()), None) or _bundled()
+
+
+@functools.lru_cache(maxsize=1)
+def _bundled() -> str | None:
+    """The copy that is installed together with Sonora, so that nobody has to install FFmpeg."""
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except (ImportError, RuntimeError):
+        return None
 
 
 @functools.lru_cache(maxsize=4)

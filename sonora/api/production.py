@@ -17,6 +17,7 @@ from ..ingest.ocr import LANGUAGES
 from ..jobs.exporting import FORMATS, safe_name
 from ..jobs.narrate import chapter_state
 from ..jobs.reading import require_untouched
+from ..painting import scene, tools
 from ..publishing import artwork, metadata
 from ..tts.base import TTSError
 from .projects import store
@@ -92,6 +93,14 @@ def submit(request: Request, project_id: str, type: str, params: dict) -> dict:
         require_untouched(storage, project_id)
     elif found["path"] is None:
         raise SonoraError(found["reason"], status=503)
+    if type == "animate":
+        if not storage.chapters(project_id):
+            raise Conflict("This book has no chapters yet.")
+        have = tools.status(storage.config)
+        if not have["possible"]:
+            raise SonoraError("The painting tools only work in Windows for now.")
+        if not have["ready"] and not params["download"]:
+            raise Conflict("The painting tools have to be downloaded first.")
     if type in ("export", "publish"):
         if not project["settings"].rights:
             raise SonoraError("Say what right you have to this book first.")
@@ -118,6 +127,56 @@ def export(request: Request, project_id: str, body: Export):
 @router.post("/projects/{project_id}/publish", status_code=202)
 def publish(request: Request, project_id: str, body: Publishing):
     return submit(request, project_id, "publish", body.model_dump())
+
+
+# ---- the book's animation ----
+
+class Scene(BaseModel):
+    title: str = Field("", max_length=120)
+    chapter: str = Field("", max_length=300)
+    description: str = Field(min_length=10, max_length=2500)
+    figures: int | None = Field(None, ge=0, le=4)
+
+
+class Animate(BaseModel):
+    scene: Scene | None = None  # None: Sonora reads the book and chooses
+    download: bool = False
+
+
+@router.post("/projects/{project_id}/animate", status_code=202)
+def animate(request: Request, project_id: str, body: Animate):
+    return submit(request, project_id, "animate", body.model_dump())
+
+
+def scene_view(request: Request, project_id: str, state: dict) -> dict:
+    return {**state, "tools": tools.status(store(request).config)}
+
+
+def project_root(request: Request, project_id: str) -> Path:
+    storage = store(request)
+    storage.project(project_id)
+    return storage.config.project_dir(project_id)
+
+
+@router.get("/projects/{project_id}/scene")
+def get_scene(request: Request, project_id: str):
+    return scene_view(request, project_id, scene.load(project_root(request, project_id)))
+
+
+@router.put("/projects/{project_id}/scene/{painting}")
+def show_painting(request: Request, project_id: str, painting: str):
+    return scene_view(request, project_id, scene.show(project_root(request, project_id), painting))
+
+
+@router.delete("/projects/{project_id}/scene/{painting}")
+def remove_painting(request: Request, project_id: str, painting: str):
+    return scene_view(request, project_id, scene.remove(project_root(request, project_id), painting))
+
+
+@router.get("/projects/{project_id}/scene/{painting}/{name}")
+def scene_file(request: Request, project_id: str, painting: str, name: str):
+    return FileResponse(scene.file(project_root(request, project_id), painting, name),
+                        headers={"Cache-Control": "private, max-age=31536000"})
 
 
 class Reading(BaseModel):

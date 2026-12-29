@@ -1,6 +1,7 @@
 """Where Sonora keeps things, and the limits it works within."""
 
 import os
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -41,6 +42,11 @@ class Config:
         return self.data_dir / "voices" / "kokoro"
 
     @property
+    def painting_dir(self) -> Path:
+        """Shared by every copy of Sonora on this computer, because it is large."""
+        return Path(os.environ.get("SONORA_PAINTING_DIR") or _home(self.data_dir) / "painting")
+
+    @property
     def ocr_dir(self) -> Path:
         return self.data_dir / "reading"
 
@@ -52,9 +58,17 @@ class Config:
             folder.mkdir(parents=True, exist_ok=True)
 
 
+def _home(otherwise: Path) -> Path:
+    """Sonora's own folder in Windows. A newer download of Sonora then finds the same books."""
+    local = os.environ.get("LOCALAPPDATA") if sys.platform == "win32" else None
+    return Path(local) / "Sonora" if local else otherwise
+
+
 def load_config() -> Config:
+    beside = ROOT / "data"  # where the first versions kept books, and where they stay if they are there
+    chosen = os.environ.get("SONORA_DATA_DIR") or (beside if beside.is_dir() else _home(ROOT) / "data")
     return Config(
-        data_dir=Path(os.environ.get("SONORA_DATA_DIR") or ROOT / "data").resolve(),
+        data_dir=Path(chosen).resolve(),
         legacy_output_dir=Path(os.environ.get("SONORA_LEGACY_DIR") or ROOT / "output").resolve(),
         frontend_dir=ROOT / "frontend" / "dist",
     )

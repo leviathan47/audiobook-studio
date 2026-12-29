@@ -5,7 +5,7 @@ import { Meter } from './controls'
 import { useJobs } from './player'
 import { useToast } from './toast'
 
-const STOPPED = { narrate: 'The narration stopped', export: 'The audio files were not finished', publish: 'The video was not finished', read: 'Reading the pages stopped' }
+const STOPPED = { narrate: 'The narration stopped', export: 'The audio files were not finished', publish: 'The video was not finished', read: 'Reading the pages stopped', animate: 'The animation was not finished' }
 
 function useNow(every) {
   const [now, setNow] = useState(() => Date.now())
@@ -38,7 +38,7 @@ export function JobStatus({ job }) {
       </div>
     )
   }
-  const left = job.status === 'running' ? timeLeft(job, now) : ''
+  const left = job.status === 'running' && job.type !== 'animate' ? timeLeft(job, now) : ''
   return (
     <div className="doing">
       <div className="doing-head">

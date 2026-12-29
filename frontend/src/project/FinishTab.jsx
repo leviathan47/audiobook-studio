@@ -6,6 +6,7 @@ import { Check, Choice, Dialog, FileButton, Text } from '../ui/controls'
 import { Fold } from '../ui/Fold'
 import { useToast } from '../ui/toast'
 import { fileUrl, useExports } from './exports'
+import ScenePanel from './ScenePanel'
 
 const PLACES = [
   { id: 'phone', icon: Headphones, title: 'To listen to', text: 'One audiobook file with chapters and a cover, for your phone or computer.' },
@@ -153,6 +154,9 @@ export default function FinishTab({ book, project, start, busy }) {
   const waiting = project.chapters.filter((c) => c.included && c.state !== 'ready').length
   const flip = (list, id) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id])
 
+  const animating = book.active.some((job) => job.type === 'animate')
+  const scene = <ScenePanel project={project} jobs={book.jobs} start={start} use={own.moving} onUse={setOwn('moving')} />
+
   useEffect(() => {
     let current = true
     api.get(`/projects/${project.id}/publishing`).then((data) => current && setPreview(data)).catch(() => {})
@@ -169,12 +173,14 @@ export default function FinishTab({ book, project, start, busy }) {
           <p>{waiting ? `${plural(waiting, 'chapter')} still ${waiting === 1 ? 'has' : 'have'} to be read aloud first.` : 'This book has no chapters yet.'}</p>
         </header>
         <a className="button button-main" href={`#/book/${project.id}/${waiting ? 'listen' : 'text'}`}>Go back to {waiting ? 'Listen' : 'Text'}</a>
+        {project.chapters.length > 0 && scene}
       </div>
     )
   }
 
   const formats = [...places.map((p) => FORMATS[p]).filter(Boolean), ...more]
-  const reason = !places.length && !more.length ? 'Choose where it is going first.' : !project.settings.rights ? 'Answer the question above first.' : ''
+  const reason = !places.length && !more.length ? 'Choose where it is going first.' : !project.settings.rights ? 'Answer the question above first.'
+    : animating && places.includes('youtube') ? 'The animation is still being made. Wait for it, or untick YouTube.' : ''
   const make = () => {
     const jobs = []
     if (formats.length) jobs.push(['export', { formats }])
@@ -202,6 +208,8 @@ export default function FinishTab({ book, project, start, busy }) {
           </li>
         ))}
       </ul>
+
+      {places.includes('youtube') && scene}
 
       <section className="book-details">
         <div className="cover-edit">

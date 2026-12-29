@@ -55,6 +55,14 @@ class FakeProvider(TTSProvider):
         return Speech(output.getvalue(), "wav", [Mark(0.3, 0.3 + length, text)])
 
 
+@pytest.fixture(autouse=True)
+def no_painting_tools(tmp_path, monkeypatch):
+    """The painting tools are far too large for the tests, and the person's own copy must stay untouched."""
+    monkeypatch.setenv("SONORA_PAINTING_DIR", str(tmp_path / "painting"))
+    monkeypatch.delenv("SONORA_PAINTER", raising=False)
+    monkeypatch.delenv("SONORA_READER", raising=False)
+
+
 @pytest.fixture
 def config(tmp_path):
     return Config(data_dir=tmp_path / "data", legacy_output_dir=tmp_path / "output", frontend_dir=tmp_path / "none")

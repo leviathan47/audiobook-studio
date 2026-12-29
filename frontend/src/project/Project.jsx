@@ -137,7 +137,7 @@ export default function Project({ id, tab }) {
             </div>
           </aside>
           <div className="with-book-main">
-            <Tab book={book} project={project} start={start} busy={starting || active.length > 0} narrating={narrating} />
+            <Tab book={book} project={project} start={start} busy={starting || active.some((job) => job.type !== 'animate')} narrating={narrating} />
           </div>
         </div>
       ) : (

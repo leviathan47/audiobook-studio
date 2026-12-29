@@ -10,6 +10,7 @@ from .. import __version__
 from ..audio import ffmpeg
 from ..audio.assemble import Assembly, assemble
 from ..errors import Conflict
+from ..painting import scene
 from ..publishing import artwork, metadata, subtitles, video
 from ..storage import Storage, new_id, now
 from .manager import JobContext
@@ -189,7 +190,11 @@ def make_publish(storage: Storage):
                                 lambda f: context.progress(f * 0.15))
             context.progress(0.15, "Drawing the cover and thumbnail")
             artwork.cover(project, root, out / "cover.jpg", 3000)
-            artwork.thumbnail(project, root, out / "thumbnail.jpg")
+            painting = scene.current_painting(root) if project["settings"].publish.moving else None
+            if painting:
+                video.scene_thumbnail(project, painting, out / "thumbnail.jpg")
+            else:
+                artwork.thumbnail(project, root, out / "thumbnail.jpg")
             starts = [(track.title, track.start) for track in assembly.tracks]
             details = metadata.build(project, starts, assembly.duration)
             (out / "title.txt").write_text(details["title"], encoding="utf-8")
@@ -204,11 +209,12 @@ def make_publish(storage: Storage):
             if context.params.get("video", True):
                 context.progress(0.2, "Making the video")
 
-                def on_time(seconds):
+                def progress(part):
                     if not cancel.is_set():
-                        context.progress(0.2 + 0.78 * min(1, seconds / max(1, assembly.duration)))
+                        context.progress(0.2 + 0.78 * part)
 
-                video.make(project, root, assembly, work, out / "video.mp4", cancel, on_time)
+                video.make(project, root, assembly, work, out / "video.mp4", cancel, progress,
+                           scene.current_loop(root) if painting else None)
             context.check()
             _swap_in(out, root / "exports" / "publish")
             return "The publishing kit is ready"

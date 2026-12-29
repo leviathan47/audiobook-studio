@@ -336,6 +336,22 @@
   .paintings img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 0.4rem; margin-bottom: 0.6rem; }
   .paintings button:hover img, .paintings button[aria-pressed='true'] img { box-shadow: 0 0 0 3px var(--amber); }
   .paintings span { color: var(--color-soft); font-size: 0.92rem; }
+  .scene { display: grid; gap: 1.1rem; margin-top: 3rem; }
+  .scene > p { max-width: 44rem; }
+  .scene-film { width: 100%; aspect-ratio: 16 / 9; border-radius: 0.6rem; background: #000; box-shadow: 0 1.5rem 3rem -1rem rgb(0 0 0 / 0.7); }
+  .scene-line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 2rem; align-items: center; }
+  .scene-line span { color: var(--color-soft); }
+  .scene-line p > span { margin-left: 0.8rem; }
+  .scene-cramped { color: var(--color-bad); }
+  .scene-paintings { display: flex; flex-wrap: wrap; gap: 0.8rem; }
+  .scene-paintings li { position: relative; }
+  .scene-paintings img { width: 11rem; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 0.4rem; }
+  .scene-paintings [aria-pressed='true'] img { box-shadow: 0 0 0 3px var(--amber); }
+  .scene-paintings .icon-button { position: absolute; right: 0.25rem; top: 0.25rem; background: rgb(13 11 9 / 0.75); }
+  .scene-edit { display: grid; gap: 1.25rem; margin-top: 0.6rem; }
+  .scene-edit legend { font-weight: 600; margin-bottom: 0.6rem; }
+  .scene-choices { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  .scene-choices [aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--amber); }
   .stack { display: grid; gap: 1.25rem; align-content: start; }
   .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
   .make { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; margin-top: 2.5rem; }

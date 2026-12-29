@@ -19,6 +19,7 @@ from ..jobs.narrate import make_narrate
 from ..jobs.reading import make_read
 from ..legacy import import_legacy
 from ..logs import configure_logging
+from ..painting.scene import make_animate
 from ..storage import Storage
 from ..tts.engine import SpeechEngine
 from . import production, projects
@@ -41,7 +42,8 @@ def create_app(config: Config | None = None, engine: SpeechEngine | None = None)
             "export": make_export(storage),
             "publish": make_publish(storage),
             "read": make_read(storage),
-        }, lanes=(("narrate",), ("export", "publish"), ("read",)))
+            "animate": make_animate(storage),
+        }, lanes=(("narrate",), ("export", "publish"), ("read",), ("animate",)))
         threading.Thread(target=import_legacy, args=(storage,), daemon=True, name="legacy-import").start()
         app.state.jobs.start()
         log.info("started", extra={"version": __version__, "data_dir": str(config.data_dir)})

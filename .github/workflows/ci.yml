@@ -59,3 +59,26 @@ jobs:
         run: npm run lint
       - name: Build
         run: npm run build
+      - name: The built interface in the repository is up to date
+        run: git diff --exit-code --stat -- dist && test -z "$(git status --porcelain -- dist)"
+
+  windows-first-start:
+    name: First start on Windows, as a new user
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Double-click start.bat, with no Python, Node.js or FFmpeg to be found
+        shell: cmd
+        run: |
+          set "PATH=C:\Windows\System32;C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0"
+          call start.bat --check
+      - name: Start it a second time
+        shell: cmd
+        run: |
+          set "PATH=C:\Windows\System32;C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0"
+          call start.bat --check
+      - name: Fetch the painting programs and check that they start
+        shell: cmd
+        run: venv\Scripts\python.exe -m sonora.painting.tools

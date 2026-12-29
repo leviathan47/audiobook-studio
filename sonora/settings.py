@@ -54,6 +54,7 @@ class Publish(_Model):
     description: str = Field("", max_length=8000)
     tags: str = Field("", max_length=1000)
     mention_ai: bool = True
+    moving: bool = True  # use the book's animation in the video, if it has one
 
 
 class ProjectSettings(_Model):

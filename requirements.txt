@@ -12,3 +12,9 @@ python-docx>=1.1
 # Speech and artwork
 edge-tts>=7.2
 pillow>=10.1
+
+# Video, and the book's animation
+imageio-ffmpeg>=0.6
+numpy>=1.26
+onnxruntime>=1.20
+tokenizers>=0.21

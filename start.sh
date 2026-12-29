@@ -10,13 +10,4 @@ if ! cmp -s requirements.txt venv/installed.txt; then
   cp requirements.txt venv/installed.txt
 fi
 
-cd frontend
-if ! cmp -s package-lock.json node_modules/installed.txt; then
-  npm ci --no-fund --no-audit
-  cp package-lock.json node_modules/installed.txt
-fi
-npm run build --silent
-cd ..
-
-command -v ffmpeg >/dev/null || echo "Note: Sonora needs FFmpeg. On a Mac: brew install ffmpeg"
 exec venv/bin/python -m sonora "$@"

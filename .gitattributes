@@ -1,3 +1,6 @@
 *.bat text eol=crlf
 *.sh text eol=lf
+*.ps1 text eol=crlf
 *.ttf binary
+# The built interface is kept in the repository, so that nobody needs Node.js to use Sonora.
+frontend/dist/** -text linguist-generated

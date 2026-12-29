@@ -32,4 +32,4 @@ export function timeLeft(job, now) {
   return left < 60 ? 'Less than a minute left' : `About ${length(left)} left`
 }
 
-export const DOING = { narrate: 'Reading your book aloud', export: 'Making your audio files', publish: 'Making your video', read: 'Reading the scanned pages' }
+export const DOING = { narrate: 'Reading your book aloud', export: 'Making your audio files', publish: 'Making your video', read: 'Reading the scanned pages', animate: 'Making your animation' }

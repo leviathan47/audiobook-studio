@@ -1,6 +1,6 @@
 from io import BytesIO
 
-import fitz
+import pymupdf as fitz
 
 from app.core.extractor import extract_chapters, extract_text
 

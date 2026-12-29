@@ -24,3 +24,9 @@ frontend/dist/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Sonora books, audio and voices
+/data/
+*.m4b
+*.flac
+*.onnx

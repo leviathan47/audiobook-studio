@@ -1,0 +1,17 @@
+"""Readable names for the locale codes voices use."""
+
+_LANGUAGES = dict(pair.split(":") for pair in (
+    "af:Afrikaans am:Amharic ar:Arabic az:Azerbaijani bg:Bulgarian bn:Bengali bs:Bosnian ca:Catalan cs:Czech "
+    "cy:Welsh da:Danish de:German el:Greek en:English es:Spanish et:Estonian fa:Persian fi:Finnish fil:Filipino "
+    "fr:French ga:Irish gl:Galician gu:Gujarati he:Hebrew hi:Hindi hr:Croatian hu:Hungarian id:Indonesian "
+    "is:Icelandic it:Italian iu:Inuktitut ja:Japanese jv:Javanese ka:Georgian kk:Kazakh km:Khmer kn:Kannada "
+    "ko:Korean lo:Lao lt:Lithuanian lv:Latvian mk:Macedonian ml:Malayalam mn:Mongolian mr:Marathi ms:Malay "
+    "mt:Maltese my:Burmese nb:Norwegian ne:Nepali nl:Dutch no:Norwegian or:Odia pa:Punjabi pl:Polish ps:Pashto "
+    "pt:Portuguese ro:Romanian ru:Russian si:Sinhala sk:Slovak sl:Slovenian so:Somali sq:Albanian sr:Serbian "
+    "su:Sundanese sv:Swedish sw:Swahili ta:Tamil te:Telugu th:Thai tr:Turkish uk:Ukrainian ur:Urdu uz:Uzbek "
+    "vi:Vietnamese zh:Chinese zu:Zulu").split())
+
+
+def language_name(locale: str) -> str:
+    code = locale.replace("_", "-").split("-")[0].lower()
+    return _LANGUAGES.get(code, code or "Other")

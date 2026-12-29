@@ -1,0 +1,2 @@
+# Optional: voices that run on this computer, without internet.
+piper-tts>=1.3

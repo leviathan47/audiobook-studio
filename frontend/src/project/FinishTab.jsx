@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { BookOpen, Check as Tick, Copy, Download, Headphones, MonitorPlay, Store } from 'lucide-react'
+import { BookOpen, Copy, Download, Film, Headphones, Paint, Store, Tick } from '../ui/icons'
 import { api } from '../api'
 import { bytes, plural } from '../format'
-import { Check, Choice, FileButton, Text } from '../ui/controls'
+import { Check, Choice, Dialog, FileButton, Text } from '../ui/controls'
 import { Fold } from '../ui/Fold'
 import { useToast } from '../ui/toast'
 import { fileUrl, useExports } from './exports'
@@ -10,7 +10,7 @@ import { fileUrl, useExports } from './exports'
 const PLACES = [
   { id: 'phone', icon: Headphones, title: 'To listen to', text: 'One audiobook file with chapters and a cover, for your phone or computer.' },
   { id: 'store', icon: Store, title: 'For audiobook stores', text: 'One MP3 for each chapter, the way most stores ask for it.' },
-  { id: 'youtube', icon: MonitorPlay, title: 'For YouTube', text: 'A video with subtitles, a thumbnail, and the title and description to paste.' },
+  { id: 'youtube', icon: Film, title: 'For YouTube', text: 'A video with subtitles, a thumbnail, and the title and description to paste.' },
 ]
 const FORMATS = { phone: 'm4b', store: 'chapters_mp3' }
 const MORE = [
@@ -46,6 +46,32 @@ function CopyButton({ text, children }) {
   )
 }
 
+function PaintingPicker({ value, onPick }) {
+  const [paintings, setPaintings] = useState(null)
+  const notify = useToast()
+  const show = () => api.get('/paintings').then(setPaintings).catch((error) => notify(error.message, { error: true }))
+  return (
+    <>
+      <button className="button" onClick={show}><Paint size={18} /> Choose a painting</button>
+      {paintings && (
+        <Dialog title="Choose a painting" onClose={() => setPaintings(null)} wide>
+          <ul className="paintings">
+            {paintings.map((p) => (
+              <li key={p.id}>
+                <button aria-pressed={p.id === value} onClick={() => { onPick(p.id); setPaintings(null) }}>
+                  <img src={`/api/paintings/${p.id}`} alt="" loading="lazy" style={{ objectPosition: `${p.focus[0] * 100}% ${p.focus[1] * 100}%` }} />
+                  <strong>{p.title}</strong>
+                  <span>{p.artist}, {p.year}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Dialog>
+      )}
+    </>
+  )
+}
+
 const zip = (project, group) => `/api/projects/${project.id}/exports/${group}/zip`
 
 function Finished({ project, audio, video, preview }) {
@@ -59,23 +85,23 @@ function Finished({ project, audio, video, preview }) {
       <ul>
         {book && (
           <li>
-            <Headphones size={28} strokeWidth={1.6} />
+            <Headphones size={28} />
             <span><strong>Your audiobook</strong><small>One file, {bytes(book.bytes)}. Opens in Apple Books, VLC and most audiobook apps.</small></span>
-            <a className="button button-spark" href={fileUrl(project, 'audio', book.name)} download><Download size={17} /> Download</a>
+            <a className="button button-main" href={fileUrl(project, 'audio', book.name)} download><Download size={17} /> Download</a>
           </li>
         )}
         {chapters.length > 0 && (
           <li>
-            <Store size={28} strokeWidth={1.6} />
+            <Store size={28} />
             <span><strong>Files for audiobook stores</strong><small>{plural(chapters.length, 'chapter')} as MP3, and the cover.</small></span>
-            <a className="button button-spark" href={zip(project, 'audio')} download><Download size={17} /> Download all</a>
+            <a className="button button-main" href={zip(project, 'audio')} download><Download size={17} /> Download all</a>
           </li>
         )}
         {video?.files.length > 0 && (
           <li>
-            <MonitorPlay size={28} strokeWidth={1.6} />
+            <Film size={28} />
             <span><strong>Your YouTube kit</strong><small>{film ? `The video (${bytes(film.bytes)}), subtitles, thumbnail and text.` : 'Subtitles, thumbnail and text.'}</small></span>
-            <a className="button button-spark" href={zip(project, 'publish')} download><Download size={17} /> Download all</a>
+            <a className="button button-main" href={zip(project, 'publish')} download><Download size={17} /> Download all</a>
           </li>
         )}
       </ul>
@@ -137,7 +163,7 @@ export default function FinishTab({ book, project, start, busy }) {
 
   if (waiting || !project.chapters.length) {
     return (
-      <div className="wrap page">
+      <div className="page">
         <header className="step-head">
           <h2>Almost there</h2>
           <p>{waiting ? `${plural(waiting, 'chapter')} still ${waiting === 1 ? 'has' : 'have'} to be read aloud first.` : 'This book has no chapters yet.'}</p>
@@ -158,7 +184,7 @@ export default function FinishTab({ book, project, start, busy }) {
   }
 
   return (
-    <div className="wrap page">
+    <div className="page">
       {!busy && <Finished project={project} audio={audio} video={video} preview={preview} />}
       <header className="step-head">
         <h2>{audio?.files.length || video?.files.length ? 'Make it again, or for somewhere else' : 'Where is it going?'}</h2>
@@ -169,7 +195,7 @@ export default function FinishTab({ book, project, start, busy }) {
           <li key={id}>
             <label className={places.includes(id) ? 'place place-on' : 'place'}>
               <input type="checkbox" checked={places.includes(id)} onChange={() => setPlaces(flip(places, id))} />
-              <Icon size={38} strokeWidth={1.4} />
+              <Icon size={38} />
               <strong>{title}</strong>
               <span>{text}</span>
             </label>
@@ -179,10 +205,13 @@ export default function FinishTab({ book, project, start, busy }) {
 
       <section className="book-details">
         <div className="cover-edit">
-          <img src={project.cover} alt="Cover" width="260" height="260" />
+          <strong>Cover</strong>
+          {!project.settings.assets.cover && (
+            <PaintingPicker value={project.look.painting} onPick={(painting) => book.changeSettings('painting', painting)} />
+          )}
           <FileButton accept="image/*" onFile={(f) => cover(api.upload('PUT', `/projects/${project.id}/assets/cover`, f))}>Use my own picture</FileButton>
           {project.settings.assets.cover && (
-            <button className="button" onClick={() => cover(api.delete(`/projects/${project.id}/assets/cover`))}>Go back to Sonora's cover</button>
+            <button className="button" onClick={() => cover(api.delete(`/projects/${project.id}/assets/cover`))}>Use a painting instead</button>
           )}
         </div>
         <div className="stack">

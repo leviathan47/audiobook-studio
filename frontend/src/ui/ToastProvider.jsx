@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { X } from 'lucide-react'
+import { Close } from './icons'
 import { ToastContext } from './toast'
 
 let next = 1
@@ -34,7 +34,7 @@ export function ToastProvider({ children }) {
               </button>
             )}
             <button className="icon-button" aria-label="Close message" onClick={() => close(toast.id)}>
-              <X size={16} />
+              <Close size={16} />
             </button>
           </div>
         ))}

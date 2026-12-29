@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react'
-import { Check } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { length, plural } from '../format'
+import { Backdrop } from '../ui/Backdrop'
+import { Book } from '../ui/Book'
+import { CaretLeft, Tick } from '../ui/icons'
 import { JobStatus } from '../ui/JobStatus'
-import { dress } from '../ui/look'
+import { open, opened } from '../ui/opened'
 import { useJobs, usePlayer } from '../ui/player'
-import { Room } from '../ui/Room'
 import { useToast } from '../ui/toast'
 import { useProject } from './useProject'
 import Manuscript from './Manuscript'
@@ -23,26 +24,32 @@ const STEPS = [
 export default function Project({ id, tab }) {
   const book = useProject(id)
   const { refresh } = useJobs()
-  const player = usePlayer()
   const notify = useToast()
   const [starting, setStarting] = useState(false)
-  const steps = useRef(null)
-  // A new step starts at its top, even when the last one was scrolled down.
-  useEffect(() => {
-    const top = steps.current?.offsetTop
-    if (top && window.scrollY > top) window.scrollTo(0, top)
-  }, [tab])
   const { project, missing, active, jobs } = book
+  const { renew } = usePlayer()
+  useEffect(() => {
+    if (project) renew(project)
+  }, [project, renew])
 
   if (missing) {
     return (
-      <div className="wrap page page-plain">
+      <div className="wrap page-plain">
         <h1>This book isn't here</h1>
         <p>It may have been deleted. Look in Deleted books, under <a className="link" href="#/">My books</a>.</p>
       </div>
     )
   }
-  if (!project) return <div className="room room-book" aria-busy="true" />
+  if (!project) {
+    const known = opened.id === id ? opened.book : null
+    return (
+      <div className="project" aria-busy="true">
+        {known && <Backdrop book={known} soft />}
+        {known && <div className="wrap with-book"><aside className="stand"><Book book={known} eager /></aside></div>}
+      </div>
+    )
+  }
+  if (opened.id !== id) open(project)
 
   async function start(...kinds) {
     // start('narrate', {}) or several: start(['export', {…}], ['publish', {…}])
@@ -69,8 +76,6 @@ export default function Project({ id, tab }) {
   const narrating = active.find((job) => job.type === 'narrate')
   const working = active.find((job) => job.status === 'running') ?? active[0]
   const shownJob = working ?? (jobs[0]?.status === 'failed' ? jobs[0] : null)
-  const done = narrating ? narrating.progress * (waiting.length / included.length || 1) + (included.length - waiting.length) / (included.length || 1)
-    : included.length ? (included.length - waiting.length) / included.length : 0
   const go = (step) => {
     window.location.hash = `#/book/${id}/${step}`
   }
@@ -83,58 +88,61 @@ export default function Project({ id, tab }) {
 
   let next = null
   if (included.length) {
-    if (at === 0) next = <a className="button button-spark" href={`#/book/${id}/voice`}>Next: choose a voice</a>
+    if (at === 0) next = <a className="button button-main" href={`#/book/${id}/voice`}>Next: choose a voice</a>
     else if (at < 3 && waiting.length && !narrating)
       next = (
-        <button className="button button-spark" disabled={starting} onClick={make}>
+        <button className="button button-main" disabled={starting} onClick={make}>
           {heard ? `Read ${plural(waiting.length, 'more chapter')}` : 'Make the audiobook'}
         </button>
       )
-    else if (at === 1) next = <a className="button button-spark" href={`#/book/${id}/listen`}>Next: listen</a>
-    else if (at === 2 && !waiting.length) next = <a className="button button-spark" href={`#/book/${id}/finish`}>Next: save or share it</a>
+    else if (at === 1) next = <a className="button button-main" href={`#/book/${id}/listen`}>Next: listen</a>
+    else if (at === 2 && !waiting.length) next = <a className="button button-main" href={`#/book/${id}/finish`}>Save or share</a>
   }
 
-  const pages = !project.chapters.length && project.scanned > 0
+  const reading = !project.chapters.length && project.scanned > 0
+  const facts = reading ? plural(project.scanned, 'scanned page')
+    : `${plural(included.length, 'chapter')}, ${waiting.length ? `about ${length(project.estimate)}` : length(project.duration)}`
   return (
-    <div className="project" style={dress(project.look)}>
-      <Room as="header" className="room-book" look={project.look} count={Math.min(16, Math.max(8, included.length))} done={Math.min(1, done)} playing={player.playing && player.projectId === id}>
-        <div className="wrap room-head">
-          <img src={project.cover} alt="" width="176" height="176" />
-          <div>
-            <h1>{project.title}</h1>
-            {project.author && <p className="by">{project.author}</p>}
-            {shownJob ? (
-              <JobStatus job={shownJob} />
-            ) : (
-              <p>
-                {pages ? plural(project.scanned, 'scanned page')
-                  : `${plural(included.length, 'chapter')}, ${waiting.length ? `about ${length(project.estimate)} when it's read aloud` : `${length(project.duration)} long`}`}
-              </p>
-            )}
-          </div>
-        </div>
-      </Room>
-      <nav className="steps" aria-label="Steps" ref={steps}>
-        <div className="wrap">
+    <div className={`project project-${STEPS[at][0]}`}>
+      <Backdrop book={project} soft />
+      <header className="bar">
+        <a className="icon-button" href="#/" aria-label="Back to my books"><CaretLeft size={21} weight="bold" /></a>
+        <h1>{project.title}</h1>
+        <nav aria-label="Steps">
           <ol>
-            {STEPS.map(([key, label], i) => {
-              const past = i < at || (heard && i < 2)
-              return (
-                <li key={key}>
-                  <a href={`#/book/${id}/${key}`} aria-current={i === at ? 'step' : undefined} className={past ? 'past' : ''}>
-                    <b>{past && i !== at ? <Check size={16} strokeWidth={3} /> : i + 1}</b>
-                    {label}
-                  </a>
-                </li>
-              )
-            })}
+            {STEPS.map(([key, label], i) => (
+              <li key={key}>
+                <a href={`#/book/${id}/${key}`} aria-current={i === at ? 'step' : undefined}>
+                  {(i < at || (heard && i < 2)) && i !== at ? <Tick size={15} weight="bold" /> : <b>{i + 1}</b>}
+                  {label}
+                </a>
+              </li>
+            ))}
           </ol>
-          {!working && <span className="saving" role="status">{book.saving}</span>}
-          {working && <span className="steps-doing">Working, {Math.round(working.progress * 100)}%</span>}
+        </nav>
+        <div className="bar-end">
+          <span className="saving" role="status">{book.saving}</span>
           {next}
         </div>
-      </nav>
-      <Tab book={book} project={project} start={start} busy={starting || active.length > 0} narrating={narrating} />
+      </header>
+      {shownJob && <div className="wrap"><JobStatus job={shownJob} /></div>}
+      {at === 1 || at === 3 ? (
+        <div className="wrap with-book">
+          <aside className="stand">
+            <Book book={project} eager />
+            <div className="stand-label">
+              <strong>{project.title}</strong>
+              {project.author && <span>{project.author}</span>}
+              <span>{facts}</span>
+            </div>
+          </aside>
+          <div className="with-book-main">
+            <Tab book={book} project={project} start={start} busy={starting || active.length > 0} narrating={narrating} />
+          </div>
+        </div>
+      ) : (
+        <Tab book={book} project={project} start={start} busy={starting || active.length > 0} narrating={narrating} />
+      )}
     </div>
   )
 }

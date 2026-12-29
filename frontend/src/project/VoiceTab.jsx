@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check as Tick, Play, Plus, Square, X } from 'lucide-react'
+import { Close, Play, Plus, Stop, Tick } from '../ui/icons'
 import { api } from '../api'
 import { plural } from '../format'
 import { Check, Choice, FileButton, Slider } from '../ui/controls'
@@ -14,12 +14,12 @@ function VoiceTile({ voice, chosen, playing, onListen, onPick }) {
     <li className={`voice-tile ${chosen ? 'voice-chosen' : ''}`}>
       <button className="voice-play" aria-label={playing ? `Stop ${voice.name}` : `Listen to ${voice.name}`} onClick={onListen}>
         <i /><i /><i />
-        {playing ? <Square size={22} fill="currentColor" /> : <Play size={24} fill="currentColor" />}
+        {playing ? <Stop size={22} weight="fill" /> : <Play size={24} weight="fill" />}
       </button>
       <strong>{voice.name}</strong>
       <span>{describe(voice)}</span>
       <button className={`button ${chosen ? 'button-chosen' : ''}`} aria-pressed={chosen} aria-label={chosen ? `${voice.name} is chosen` : `Choose ${voice.name}`} onClick={onPick}>
-        {chosen ? <><Tick size={17} strokeWidth={3} /> Chosen</> : 'Choose'}
+        {chosen ? <><Tick size={17} weight="bold" /> Chosen</> : 'Choose'}
       </button>
     </li>
   )
@@ -45,7 +45,7 @@ function Cast({ project, cast, onChange, sample }) {
             <input className="input" aria-label="Character name" value={member.name} maxLength={80} onChange={(e) => e.target.value && update(index, { name: e.target.value })} />
             <VoiceButton label={`Voice for ${member.name}`} value={member.voice} sample={sample} onChange={(voice) => update(index, { voice })} />
             <button className="icon-button" aria-label={`Remove ${member.name}`} onClick={() => onChange(cast.filter((_, i) => i !== index))}>
-              <X size={18} />
+              <Close size={18} />
             </button>
           </li>
         ))}
@@ -81,7 +81,7 @@ function Pronunciations({ items, onChange }) {
           <li key={index} className="row">
             <span><strong>{item.find}</strong> is said as <strong>{item.say || 'nothing'}</strong></span>
             <button className="icon-button" aria-label={`Remove ${item.find}`} onClick={() => onChange(items.filter((_, i) => i !== index))}>
-              <X size={18} />
+              <Close size={18} />
             </button>
           </li>
         ))}
@@ -119,7 +119,7 @@ function ChapterVoices({ project, reload, sample }) {
           <VoiceButton label={`Voice for ${chapter.title}`} placeholder="Same as the book" value={chapter.settings.voice} sample={sample} onChange={(voice) => set(chapter, voice)} />
           {chapter.settings.voice ? (
             <button className="icon-button" aria-label={`Use the book's voice for ${chapter.title}`} onClick={() => set(chapter, null)}>
-              <X size={18} />
+              <Close size={18} />
             </button>
           ) : <span />}
         </li>
@@ -187,7 +187,7 @@ export default function VoiceTab({ book, project }) {
   const music = MUSIC.filter(([slot]) => assets[slot]).length
 
   return (
-    <div className="wrap page">
+    <div className="page">
       <header className="step-head">
         <h2>Who should read it?</h2>
         <p>Press play to hear each voice read the beginning of your book.</p>
@@ -221,7 +221,7 @@ export default function VoiceTab({ book, project }) {
             onChange={(pitch) => set({ pitch })}
           />
           <button className="button" disabled={!chosen} onClick={() => listen(chosen.id, sample(chosen))}>
-            {playing ? <Square size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" />} {playing ? 'Stop' : 'Hear how it sounds'}
+            {playing ? <Stop size={15} weight="fill" /> : <Play size={15} weight="fill" />} {playing ? 'Stop' : 'Hear how it sounds'}
           </button>
           <Check label="Read chapter titles aloud" checked={narration.speak_titles} onChange={(speak_titles) => set({ speak_titles })} />
         </Fold>

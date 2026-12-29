@@ -17,7 +17,7 @@ from ..ingest.ocr import LANGUAGES
 from ..jobs.exporting import FORMATS, safe_name
 from ..jobs.narrate import chapter_state
 from ..jobs.reading import require_untouched
-from ..publishing import metadata
+from ..publishing import artwork, metadata
 from ..tts.base import TTSError
 from .projects import store
 from .views import estimate
@@ -122,6 +122,18 @@ def publish(request: Request, project_id: str, body: Publishing):
 
 class Reading(BaseModel):
     language: Literal[tuple(LANGUAGES)] = "eng"
+
+
+@router.get("/paintings")
+def paintings():
+    return list(artwork.PAINTINGS.values())
+
+
+@router.get("/paintings/{name}")
+def painting(name: str):
+    if name not in artwork.PAINTINGS:
+        raise NotFound("There is no such painting.")
+    return FileResponse(artwork.painting_file(name), headers={"Cache-Control": "private, max-age=31536000"})
 
 
 @router.get("/reading-languages")

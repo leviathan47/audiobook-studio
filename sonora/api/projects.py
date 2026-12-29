@@ -4,6 +4,7 @@ import io
 import logging
 import re
 from pathlib import Path
+from typing import Literal
 
 from fastapi import APIRouter, File, Form, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
@@ -77,6 +78,12 @@ async def import_book(request: Request, file: UploadFile = File(...), voice: str
         project_id = new_id()
         folder = storage.config.project_dir(project_id) / "source"
         folder.mkdir(parents=True)
+        settings.painting = artwork.pick_painting([artwork.painting_of(p) for p in storage.projects()])
+        if document.cover:
+            try:
+                settings.assets["cover"] = save_picture(document.cover, folder.parent / "assets", "cover")
+            except SonoraError:
+                log.info("the book's own cover couldn't be used", extra={"project": project_id})
         (folder / f"original{Path(name).suffix.lower()}").write_bytes(data)
         storage.create_project(project_id=project_id, title=document.title or readable_title(name),
                                author=document.author, language=document.language, source_name=name,
@@ -142,12 +149,12 @@ def restore_project(request: Request, project_id: str):
 
 
 @router.get("/{project_id}/cover")
-def get_cover(request: Request, project_id: str, size: int = 480):
+def get_cover(request: Request, project_id: str, size: int = 480, shape: Literal["square", "book"] = "square"):
     storage = store(request)
     project = storage.project(project_id, deleted=None)
     output = io.BytesIO()
-    artwork.cover_image(project, storage.config.project_dir(project_id), max(64, min(size, 1600))).save(
-        output, "JPEG", quality=86)
+    draw = artwork.book_image if shape == "book" else artwork.cover_image
+    draw(project, storage.config.project_dir(project_id), max(64, min(size, 1600))).save(output, "JPEG", quality=88)
     return Response(output.getvalue(), media_type="image/jpeg", headers={"Cache-Control": "private, max-age=31536000"})
 
 
@@ -159,6 +166,19 @@ def cast_suggestions(request: Request, project_id: str):
 
 
 # ---- cover, music and ambience ----
+
+def save_picture(data: bytes, folder: Path, slot: str) -> str:
+    folder.mkdir(parents=True, exist_ok=True)
+    filename = f"{slot}-{new_id()[:8]}.jpg"
+    try:
+        with Image.open(io.BytesIO(data)) as image:
+            if min(image.size) < 300 or max(image.size) > 12_000:
+                raise SonoraError("Use a picture between 300 and 12,000 pixels on each side.")
+            image.convert("RGB").save(folder / filename, "JPEG", quality=94)
+    except (OSError, Image.DecompressionBombError):
+        raise SonoraError("This file isn't a picture Sonora can open. Use JPG, PNG or WebP.") from None
+    return filename
+
 
 @router.put("/{project_id}/assets/{slot}")
 async def upload_asset(request: Request, project_id: str, slot: str, file: UploadFile = File(...)):
@@ -173,14 +193,7 @@ async def upload_asset(request: Request, project_id: str, slot: str, file: Uploa
         folder.mkdir(parents=True, exist_ok=True)
         unique = f"{slot}-{new_id()[:8]}"
         if slot == "cover":
-            try:
-                with Image.open(io.BytesIO(data)) as image:
-                    if min(image.size) < 300 or max(image.size) > 12_000:
-                        raise SonoraError("Use a picture between 300 and 12,000 pixels on each side.")
-                    image.convert("RGB").save(folder / f"{unique}.jpg", "JPEG", quality=94)
-            except (OSError, Image.DecompressionBombError):
-                raise SonoraError("This file isn't a picture Sonora can open. Use JPG, PNG or WebP.") from None
-            filename = f"{unique}.jpg"
+            filename = save_picture(data, folder, slot)
         else:
             filename = f"{unique}.flac"
             try:

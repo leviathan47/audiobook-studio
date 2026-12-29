@@ -1,13 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Maximize2, Pause, Play, RotateCcw, RotateCw, SkipBack, SkipForward, Volume2, VolumeX, X } from 'lucide-react'
+import { Back, Close, Expand, Forward, Next, Pause, Play, Previous } from './icons'
 import { clock } from '../format'
 import { PlayerContext, savePosition } from './player'
-import { dressPlayer } from './look'
-import { Stage } from './Stage'
 import { Waveform } from './Waveform'
 import { useToast } from './toast'
-
-const SPEEDS = [0.8, 1, 1.25, 1.5, 1.75, 2]
 
 export function PlayerProvider({ children }) {
   const audio = useRef(null)
@@ -17,9 +13,7 @@ export function PlayerProvider({ children }) {
   const [playing, setPlaying] = useState(false)
   const [time, setTime] = useState(0)
   const [speed, setSpeed] = useState(1)
-  const [muted, setMuted] = useState(false)
-  const [onStage, setOnStage] = useState(false)
-  const sound = useRef(null) // { context, analyser }, made the first time the listening room opens
+  const [sleepAt, setSleepAt] = useState(null) // a time in milliseconds, or 'chapter' for the end of this one
   const notify = useToast()
 
   const chapter = track?.chapters[track.index] ?? null
@@ -46,10 +40,15 @@ export function PlayerProvider({ children }) {
         audio.current.play().catch(() => {})
         return
       }
-      load({ id: project.id, title: project.title, cover: project.cover, look: project.look }, chapters, index, at ?? 0)
+      load({ id: project.id, title: project.title, cover: project.cover }, chapters, index, at ?? 0)
     },
     [load, track],
   )
+
+  // A new cover or title also shows in the small player.
+  const renew = useCallback(({ id, title, cover }) => {
+    setTrack((now) => (now?.project.id === id ? { ...now, project: { id, title, cover } } : now))
+  }, [])
 
   const toggle = useCallback(() => {
     const element = audio.current
@@ -65,22 +64,18 @@ export function PlayerProvider({ children }) {
     setTime(element.currentTime)
   }, [])
 
-  const step = (change) => {
-    const index = track.index + change
-    if (index >= 0 && index < track.chapters.length) load(track.project, track.chapters, index, 0)
-  }
+  const step = useCallback(
+    (change) => {
+      const index = track.index + change
+      if (index >= 0 && index < track.chapters.length) load(track.project, track.chapters, index, 0)
+    },
+    [load, track],
+  )
 
-  const listen = useCallback(() => sound.current?.analyser, [])
-  const openStage = useCallback(() => {
-    if (!sound.current) {
-      const context = new AudioContext()
-      const analyser = context.createAnalyser()
-      context.createMediaElementSource(audio.current).connect(analyser)
-      analyser.connect(context.destination)
-      sound.current = { context, analyser }
-    }
-    sound.current.context.resume()
-    setOnStage(true)
+  const changeSpeed = useCallback((next) => {
+    audio.current.playbackRate = next
+    audio.current.defaultPlaybackRate = next
+    setSpeed(next)
   }, [])
 
   const close = () => {
@@ -103,6 +98,10 @@ export function PlayerProvider({ children }) {
   function onTimeUpdate(event) {
     const now = event.target.currentTime
     setTime(now)
+    if (typeof sleepAt === 'number' && Date.now() > sleepAt) {
+      event.target.pause()
+      setSleepAt(null)
+    }
     if (Math.abs(now - lastSave.current) > 3) {
       lastSave.current = now
       savePosition(track.project.id, { chapter: chapter.id, time: now })
@@ -110,8 +109,11 @@ export function PlayerProvider({ children }) {
   }
 
   const value = useMemo(
-    () => ({ projectId: track?.project.id, chapter, playing, time, play, toggle, seek, openStage }),
-    [track, chapter, playing, time, play, toggle, seek, openStage],
+    () => ({
+      projectId: track?.project.id, chapter, playing, time, speed, sleepAt, play, renew, toggle, seek, step, changeSpeed, setSleepAt,
+      isFirst: !track?.index, isLast: !track || track.index + 1 >= track.chapters.length,
+    }),
+    [track, chapter, playing, time, speed, sleepAt, play, renew, toggle, seek, step, changeSpeed],
   )
 
   return (
@@ -119,39 +121,36 @@ export function PlayerProvider({ children }) {
       {children}
       <audio
         ref={audio}
-        muted={muted}
-        onPlay={() => {
-          sound.current?.context.resume()
-          setPlaying(true)
-        }}
+        onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
         onTimeUpdate={onTimeUpdate}
         onLoadedMetadata={(e) => {
           if (seekTo.current) e.target.currentTime = Math.min(seekTo.current, e.target.duration)
           seekTo.current = 0
         }}
-        onEnded={() => (track.index + 1 < track.chapters.length ? step(1) : setPlaying(false))}
+        onEnded={() => {
+          if (sleepAt === 'chapter') setSleepAt(null)
+          if (sleepAt !== 'chapter' && track.index + 1 < track.chapters.length) step(1)
+          else setPlaying(false)
+        }}
         onError={(e) => {
           if (e.target.getAttribute('src')) notify("This chapter's audio couldn't be played. Narrate it again.", { error: true })
         }}
       />
-      {chapter && onStage && (
-        <Stage project={track.project} chapter={chapter} playing={playing} time={time} toggle={toggle} seek={seek} listen={listen} onClose={() => setOnStage(false)} />
-      )}
       {chapter && (
-        <section className="player" aria-label="Player" style={dressPlayer(track.project.look)}>
+        <section className="player" aria-label="Player">
           <div className="player-buttons">
             <button className="icon-button" aria-label="Previous chapter" disabled={!track.index} onClick={() => step(-1)}>
-              <SkipBack size={18} />
+              <Previous size={19} weight="fill" />
             </button>
             <button className="icon-button" aria-label="Back 10 seconds" onClick={() => seek(time - 10)}>
-              <RotateCcw size={18} />
+              <Back size={20} />
             </button>
             <button className="play-button" aria-label={playing ? 'Pause' : 'Play'} onClick={toggle}>
-              {playing ? <Pause size={20} fill="currentColor" /> : <Play size={20} fill="currentColor" />}
+              {playing ? <Pause size={20} weight="fill" /> : <Play size={20} weight="fill" />}
             </button>
             <button className="icon-button" aria-label="Forward 10 seconds" onClick={() => seek(time + 10)}>
-              <RotateCw size={18} />
+              <Forward size={20} />
             </button>
             <button
               className="icon-button"
@@ -159,11 +158,11 @@ export function PlayerProvider({ children }) {
               disabled={track.index + 1 >= track.chapters.length}
               onClick={() => step(1)}
             >
-              <SkipForward size={18} />
+              <Next size={19} weight="fill" />
             </button>
           </div>
           <a className="player-title" href={`#/book/${track.project.id}/listen`}>
-            <img src={track.project.cover} alt="" width="44" height="44" />
+            <img src={track.project.cover} alt="" />
             <strong>{chapter.title}</strong>
             <span>{track.project.title}</span>
           </a>
@@ -183,30 +182,9 @@ export function PlayerProvider({ children }) {
           <span className="player-time">
             {clock(time)} / {clock(chapter.audio.duration)}
           </span>
-          <select
-            aria-label="Playback speed"
-            value={speed}
-            onChange={(e) => {
-              const next = Number(e.target.value)
-              audio.current.playbackRate = next
-              audio.current.defaultPlaybackRate = next
-              setSpeed(next)
-            }}
-          >
-            {SPEEDS.map((s) => (
-              <option key={s} value={s}>
-                {s}×
-              </option>
-            ))}
-          </select>
-          <button className="icon-button" aria-label={muted ? 'Turn sound on' : 'Mute'} onClick={() => setMuted(!muted)}>
-            {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-          </button>
-          <button className="icon-button" aria-label="Open the listening room" title="Listening room" onClick={openStage}>
-            <Maximize2 size={18} />
-          </button>
+          <a className="icon-button" aria-label="Open the listening screen" href={`#/book/${track.project.id}/listen`}><Expand size={19} /></a>
           <button className="icon-button" aria-label="Close player" onClick={close}>
-            <X size={18} />
+            <Close size={18} />
           </button>
         </section>
       )}

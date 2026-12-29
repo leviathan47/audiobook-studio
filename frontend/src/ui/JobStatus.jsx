@@ -34,7 +34,7 @@ export function JobStatus({ job }) {
       <div className="doing doing-failed" role="alert">
         <strong>{STOPPED[job.type]}</strong>
         <p>{job.error}</p>
-        <button className="button button-spark" onClick={act('retry')}>Try again</button>
+        <button className="button button-main" onClick={act('retry')}>Try again</button>
       </div>
     )
   }
@@ -47,7 +47,7 @@ export function JobStatus({ job }) {
           <strong>{job.status === 'queued' ? 'Waiting for another job to finish' : DOING[job.type]}</strong>
           <small>{[job.message, left].filter(Boolean).join('. ')}</small>
         </span>
-        <button className="button button-room" onClick={act('cancel')}>Stop</button>
+        <button className="button button-glass" onClick={act('cancel')}>Stop</button>
       </div>
       <Meter value={job.progress} label={DOING[job.type]} />
     </div>

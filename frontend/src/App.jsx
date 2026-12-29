@@ -1,5 +1,9 @@
-import { useEffect, useState } from 'react'
-import { Heart } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { FileButton } from './ui/controls'
+import { Heart, Plus } from './ui/icons'
+import { ImportProvider } from './ui/ImportProvider'
+import { ACCEPT, useImport } from './ui/importing'
 import { JobsProvider } from './ui/JobsProvider'
 import { PlayerProvider } from './ui/PlayerProvider'
 import { ToastProvider } from './ui/ToastProvider'
@@ -11,13 +15,27 @@ import Settings from './pages/Settings'
 import Project from './project/Project'
 
 function useRoute() {
-  const [hash, setHash] = useState(window.location.hash)
+  const [shown, setHash] = useState(window.location.hash)
+  const hash = useRef(shown)
   useEffect(() => {
-    const update = () => setHash(window.location.hash)
+    const update = () => {
+      const next = window.location.hash
+      const page = (value) => value.replace(/^#\/?/, '').split('/').slice(0, 3).join('/')
+      if (!document.startViewTransition || page(next) === page(hash.current)) setHash(next)
+      else {
+        const change = document.startViewTransition(async () => {
+          flushSync(() => setHash(next))
+          // The book needs its final place before it can travel there. Never hold the page for long.
+          for (let i = 0; i < 25 && document.querySelector('.project[aria-busy]'); i++) await new Promise((r) => setTimeout(r, 20))
+        })
+        change.ready.catch(() => {}) // skipped, for example because the window was resized
+      }
+      hash.current = next
+    }
     window.addEventListener('hashchange', update)
     return () => window.removeEventListener('hashchange', update)
   }, [])
-  return hash.replace(/^#\/?/, '').split('/')
+  return shown.replace(/^#\/?/, '').split('/')
 }
 
 const LINKS = [['', 'My books'], ['voices', 'Voices'], ['settings', 'Settings']]
@@ -43,33 +61,34 @@ function Activity() {
 function Shell() {
   const [page, id, tab] = useRoute()
   const { online } = useJobs()
+  const { importing, importBook } = useImport()
   const known = ['queue', 'voices', 'settings'].includes(page)
   useEffect(() => {
     window.scrollTo(0, 0)
-  }, [page, id])
+  }, [page, id, tab])
 
   return (
     <div className="shell">
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main').focus() }}>
         Skip to content
       </a>
-      <header className={`top ${known ? 'top-plain' : ''}`}>
-        <a className="brand" href="#/">
-          <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
-            <circle cx="16" cy="16" r="13" /><circle cx="16" cy="16" r="8" /><circle className="brand-dot" cx="16" cy="16" r="3.2" />
-          </svg>
-          Sonora
-        </a>
-        <nav aria-label="Main">
-          {LINKS.map(([path, label]) => (
-            <a key={label} href={`#/${path}`} aria-current={page === path || (path === '' && !known) ? 'page' : undefined}>{label}</a>
-          ))}
-          <Activity />
-          {DONATE_URL?.startsWith('https://') && (
-            <a className="donate" href={DONATE_URL} target="_blank" rel="noreferrer"><Heart size={17} /> Support Sonora</a>
-          )}
-        </nav>
-      </header>
+      {page !== 'book' && (
+        <header className="top">
+          <a className="brand" href="#/">Sonora</a>
+          <nav aria-label="Main">
+            {LINKS.map(([path, label]) => (
+              <a key={label} href={`#/${path}`} aria-current={page === path || (path === '' && !known) ? 'page' : undefined}>{label}</a>
+            ))}
+            <Activity />
+            {DONATE_URL?.startsWith('https://') && (
+              <a className="donate" href={DONATE_URL} target="_blank" rel="noreferrer"><Heart size={17} /> Support Sonora</a>
+            )}
+          </nav>
+          <FileButton className="button button-main" accept={ACCEPT} onFile={importBook} disabled={Boolean(importing)}>
+            <Plus size={17} weight="bold" /> <span>{importing ? 'Opening your book' : 'Add a book'}</span>
+          </FileButton>
+        </header>
+      )}
       <main id="main" tabIndex={-1}>
         {!online && (
           <p className="offline" role="alert">
@@ -91,7 +110,9 @@ export default function App() {
     <ToastProvider>
       <JobsProvider>
         <PlayerProvider>
-          <Shell />
+          <ImportProvider>
+            <Shell />
+          </ImportProvider>
         </PlayerProvider>
       </JobsProvider>
     </ToastProvider>

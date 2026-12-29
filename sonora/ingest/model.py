@@ -25,6 +25,7 @@ class Document:
     warnings: list[str] = field(default_factory=list)
     # PDF pages that are pictures and haven't been read.
     scanned: list[int] = field(default_factory=list)
+    cover: bytes = b""  # the picture on the front of the book, if the file has one
     # Everything the reader left out of the manuscript, so nothing disappears silently.
     removed: list[dict] = field(default_factory=list)
 

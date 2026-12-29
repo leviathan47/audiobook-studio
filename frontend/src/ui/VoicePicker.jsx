@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Play, Search, Square } from 'lucide-react'
+import { Play, Search, Stop } from './icons'
 import { plural } from '../format'
 import { Dialog } from './controls'
 import { describe, usePreview, useVoices, voiceName } from './voices'
@@ -44,7 +44,7 @@ export function VoiceBrowser({ value, onPick, sample }) {
         {found.map((voice) => (
           <li key={voice.id} className={voice.id === value ? 'chosen' : ''}>
             <button className="icon-button" aria-label={playing === voice.id ? `Stop ${voice.name}` : `Listen to ${voice.name}`} onClick={() => listen(voice.id, sample?.(voice))}>
-              {playing === voice.id ? <Square size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
+              {playing === voice.id ? <Stop size={16} weight="fill" /> : <Play size={16} weight="fill" />}
             </button>
             <span>
               <strong>{voice.name}</strong>

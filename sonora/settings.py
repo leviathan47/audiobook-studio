@@ -65,6 +65,7 @@ class ProjectSettings(_Model):
     publish: Publish = Field(default_factory=Publish)
     rights: Literal["", "own", "public_domain", "licensed"] = ""
     assets: dict[str, str] = Field(default_factory=dict)
+    painting: str = Field("", max_length=60)  # shown on the cover when the book has no picture of its own
 
 
 class ChapterSettings(_Model):

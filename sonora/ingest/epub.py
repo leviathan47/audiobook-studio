@@ -6,7 +6,7 @@ import warnings
 from urllib.parse import unquote
 
 from bs4 import BeautifulSoup
-from ebooklib import ITEM_DOCUMENT, epub
+from ebooklib import ITEM_COVER, ITEM_DOCUMENT, ITEM_IMAGE, epub
 
 from ..errors import SonoraError
 from .html import html_blocks
@@ -28,13 +28,22 @@ def _metadata(book, name: str) -> str:
     return str(values[0][0] or "").strip()[:200] if values else ""
 
 
+def _cover(book) -> bytes:
+    pictures = {item.get_id(): item for item in book.get_items() if item.get_type() in (ITEM_IMAGE, ITEM_COVER)}
+    named = [attributes.get("content") for _, attributes in book.get_metadata("OPF", "cover") if attributes]
+    marked = [key for key, item in pictures.items() if "cover-image" in (getattr(item, "properties", None) or [])
+              or item.get_type() == ITEM_COVER]
+    guessed = [key for key, item in pictures.items() if "cover" in posixpath.basename(item.get_name()).lower()]
+    return next((pictures[key].get_content() for key in (*marked, *named, *guessed) if key in pictures), b"")
+
+
 def read_epub(data: bytes) -> Document:
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         book = epub.read_epub(io.BytesIO(data))
 
     document = Document("EPUB", title=_metadata(book, "title"), author=_metadata(book, "creator"),
-                        language=_metadata(book, "language"), encoding="utf-8")
+                        language=_metadata(book, "language"), encoding="utf-8", cover=_cover(book))
 
     if any(name.endswith("encryption.xml") for name in getattr(book, "_names", [])):
         raise SonoraError("This EPUB is copy protected, so Sonora can't open it.")

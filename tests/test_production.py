@@ -42,7 +42,7 @@ def probe(path):
 
 def test_import_narrate_listen(client, import_text):
     project = import_text()
-    assert project["opening"].startswith("The train came in late.") and set(project["look"]) >= {"room", "waves"}
+    assert project["opening"].startswith("The train came in late.") and set(project["look"]) >= {"painting", "ratio"}
     assert project["title"] == "The Winter Road"
     assert [c["title"] for c in project["chapters"]] == ["Chapter 1: Arrival", "Chapter 2: Departure"]
     job = narrate(client, project["id"])
@@ -143,19 +143,48 @@ def test_a_job_that_keeps_crashing_the_app_is_given_up(client, import_text):
     assert storage.job(job["id"])["status"] == "failed"
 
 
-def test_every_cover_is_readable():
-    from sonora.publishing.artwork import _PALETTES
+def test_every_cover_is_readable(tmp_path):
+    """The title's colour against what the painting looks like behind it."""
+    from PIL import Image, ImageStat
+
+    from sonora.publishing import artwork
+    from sonora.settings import ProjectSettings
 
     def light(colour):
-        parts = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        parts = [c / 255 for c in colour]
         parts = [p / 12.92 if p <= 0.04045 else ((p + 0.055) / 1.055) ** 2.4 for p in parts]
         return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
 
-    def contrast(a, b):
-        high, low = sorted((light(a), light(b)), reverse=True)
-        return (high + 0.05) / (low + 0.05)
-    for room, _, text, spark in _PALETTES:
-        assert contrast(room, text) >= 6 and contrast(room, spark) >= 4.5, room
+    for name in artwork.PAINTINGS:
+        book = {"title": " ", "author": "", "settings": ProjectSettings(painting=name)}
+        for image in (artwork.book_image(book, tmp_path, 600), artwork.cover_image(book, tmp_path, 400)):
+            band = image.crop((0, 0, image.width, int(image.height * 0.3)))
+            behind = light(ImageStat.Stat(band).mean)
+            contrasts = [(max(behind, light(ink)) + 0.05) / (min(behind, light(ink)) + 0.05) for ink in (artwork._LIGHT, artwork._DARK)]
+            assert max(contrasts) >= 5, name
+        assert Image.open(artwork.painting_file(name)).width >= 1000, name
+
+
+def test_a_book_keeps_its_own_cover(client, tmp_path):
+    import pymupdf
+    from PIL import Image
+
+    Image.new("RGB", (600, 900), (190, 30, 40)).save(tmp_path / "front.png")
+    with pymupdf.open() as pdf:
+        page = pdf.new_page(width=400, height=600)
+        page.insert_image(page.rect, filename=str(tmp_path / "front.png"))
+        page.insert_text((60, 90), "A Red Book")
+        for number in range(1, 3):
+            page = pdf.new_page(width=400, height=600)
+            page.insert_text((60, 80), f"Chapter {number}", fontsize=22)
+            page.insert_textbox((60, 110, 340, 500), "The rain had stopped before the train came in. " * 12, fontsize=11)
+        data = pdf.tobytes()
+    red = client.post("/api/projects", files={"file": ("red.pdf", data)}).json()
+    assert red["settings"]["assets"]["cover"] and red["look"]["painting"] is None
+    picture = Image.open(io.BytesIO(client.get(red["cover"]).content))
+    assert abs(picture.width / picture.height - 2 / 3) < 0.02 and picture.getpixel((picture.width // 2, 200))[0] > 150
+    plain = client.delete(f"/api/projects/{red['id']}/assets/cover").json()
+    assert plain["look"]["painting"] and client.get(plain["art"]).status_code == 200
 
 
 def test_export_with_music(client, import_text, tmp_path):

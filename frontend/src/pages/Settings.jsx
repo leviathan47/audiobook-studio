@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CircleAlert, CircleCheck, CirclePlus } from 'lucide-react'
+import { Good, More, Warning } from '../ui/icons'
 import { api } from '../api'
 import { bytes } from '../format'
 import { useToast } from '../ui/toast'
@@ -7,7 +7,7 @@ import { useToast } from '../ui/toast'
 function Status({ ready, extra, title, children }) {
   return (
     <li className="status">
-      {ready ? <CircleCheck className="good" size={20} /> : extra ? <CirclePlus size={20} /> : <CircleAlert className="bad" size={20} />}
+      {ready ? <Good className="good" size={20} /> : extra ? <More size={20} /> : <Warning className="bad" size={20} />}
       <div>
         <strong>{title}</strong>
         <p>{children}</p>

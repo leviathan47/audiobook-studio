@@ -24,5 +24,6 @@
 - [x] Volume, pauses, music, ambience and quality checks
 - [x] M4B, MP3, AAC and WAV exports with chapters, cover and manifest
 - [x] Video, thumbnail, subtitles and description
-- [x] New interface: four steps, each book in its own cover colours, full-screen listening room
+- [x] New interface: books on wooden shelves, a dark listening screen with words that light up, four steps
+- [x] Covers taken from the book, or one of 26 public-domain paintings
 - [x] Real Edge voices, checked with English and Hindi voices

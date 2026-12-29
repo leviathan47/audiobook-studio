@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
-import { X } from 'lucide-react'
+import { Close } from './icons'
 
 export function Field({ label, hint, children }) {
   const id = useId()
@@ -108,7 +108,7 @@ export function Dialog({ title, onClose, children, wide }) {
         <header>
           <h2>{title}</h2>
           <button className="icon-button" aria-label="Close" onClick={onClose}>
-            <X size={20} />
+            <Close size={20} />
           </button>
         </header>
         {children}

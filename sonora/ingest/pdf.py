@@ -110,6 +110,20 @@ def _is_picture(page, lines: list[dict], repeated: set[str]) -> bool:
     return any(abs(pymupdf.Rect(image["bbox"]) & page.rect) > area * 0.5 for image in page.get_image_info())
 
 
+def _cover(page) -> bytes:
+    """The first page, if it is a picture in colour. A page of text makes a poor cover."""
+    area = abs(page.rect.width * page.rect.height)
+    if not any(abs(pymupdf.Rect(image["bbox"]) & page.rect) > area * 0.6 for image in page.get_image_info()):
+        return b""
+    small = page.get_pixmap(matrix=pymupdf.Matrix(64 / page.rect.width, 64 / page.rect.width), alpha=False, colorspace=pymupdf.csRGB)
+    dots = small.samples
+    vivid = sum(max(dots[i:i + 3]) - min(dots[i:i + 3]) > 40 for i in range(0, len(dots) - 2, 3))
+    if vivid < small.width * small.height * 0.15:
+        return b""
+    scale = 1400 / max(page.rect.width, page.rect.height)
+    return page.get_pixmap(matrix=pymupdf.Matrix(scale, scale), alpha=False, colorspace=pymupdf.csRGB).tobytes("jpeg")
+
+
 def _fit_sizes(pages: list[dict], body: float) -> float:
     """Recognised text has only rough sizes, so call a line large only when it's clearly taller and reads as a title."""
     read = [line for page in pages if page["read"] for line in page["lines"]]
@@ -219,6 +233,7 @@ def read_pdf(data: bytes, ocr: dict[int, list] | None = None) -> Document:
         found = [page_lines(page) for page in source]
         counts = Counter(text for lines in found for text in {line["text"] for line in lines})
         repeated = {text for text, count in counts.items() if count >= max(3, len(found) * 0.5)}
+        document.cover = _cover(source[0]) if len(source) else b""
         pages = []
         for number, (page, lines) in enumerate(zip(source, found), start=1):
             if number not in ocr and _is_picture(page, lines, repeated):

@@ -35,6 +35,12 @@ export function voiceName(voices, id) {
   return id.split(':').pop()
 }
 
+/** "Oliver", from an id such as "edge:en-GB-OliverNeural" or "kokoro:bf_emma" */
+export function firstName(id) {
+  const name = id.split(/[:_-]/).pop().replace(/(Multilingual|Expressive)?Neural$/, '')
+  return name.charAt(0).toUpperCase() + name.slice(1)
+}
+
 const ACCENTS = {
   US: 'American', GB: 'British', IN: 'Indian', AU: 'Australian', CA: 'Canadian', IE: 'Irish', NZ: 'New Zealand', ZA: 'South African',
   MX: 'Mexican', ES: 'Spanish', AR: 'Argentine', BR: 'Brazilian', PT: 'European', FR: 'French', BE: 'Belgian', CH: 'Swiss',

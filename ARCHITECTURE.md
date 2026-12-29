@@ -36,4 +36,4 @@ backend/main.py, app/core/   kept so older commands and imports still work
 
 ## Dependencies added
 
-python-docx (Word files) and Pillow (covers). kokoro-onnx and piper-tts are optional. kokoro-onnx was chosen over the `kokoro` package because it doesn't need PyTorch and works with newer Python versions. framer-motion was removed.
+python-docx (Word files) and Pillow (covers). kokoro-onnx and piper-tts are optional. kokoro-onnx was chosen over the `kokoro` package because it doesn't need PyTorch and works with newer Python versions. framer-motion was removed. The interface uses Phosphor icons and fonts from Fontsource, all bundled, so nothing is loaded from the internet.

@@ -1,74 +1,103 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Plus, Search, Trash2, Undo2 } from 'lucide-react'
 import { api } from '../api'
 import { DOING, length, plural } from '../format'
+import { Backdrop } from '../ui/Backdrop'
+import { Book } from '../ui/Book'
 import { Dialog, FileButton, Meter } from '../ui/controls'
-import { dress, HOUSE } from '../ui/look'
-import { isActive, useJobs } from '../ui/player'
-import { Room } from '../ui/Room'
+import { Download, Play, Plus, Search, Trash, Undo } from '../ui/icons'
+import { ACCEPT, useImport } from '../ui/importing'
+import { open } from '../ui/opened'
+import { isActive, readPosition, useJobs } from '../ui/player'
 import { useToast } from '../ui/toast'
-
-const ACCEPT = '.pdf,.epub,.docx,.txt,.html,.htm'
+import { firstName } from '../ui/voices'
 
 /** Where a book stands, and the one thing to do next. */
 function standing(book) {
   if (book.scanned > 0 && !book.chapters) return { text: 'A scanned book. Sonora has to read its pages first.', next: 'Read the pages', to: 'text' }
-  if (!book.ready) return { text: `${plural(book.chapters, 'chapter')}, about ${length(book.estimate)} when it's read aloud.`, next: 'Choose a voice', to: 'voice' }
+  if (!book.ready) return { text: `${plural(book.chapters, 'chapter')}, about ${length(book.estimate)} when read aloud.`, next: 'Choose a voice', to: 'voice' }
   if (book.ready < book.chapters) return { text: `${book.ready} of ${plural(book.chapters, 'chapter')} read aloud so far.`, next: 'Carry on', to: 'listen' }
-  return { text: `Finished. ${length(book.duration)} long.`, next: 'Listen', to: 'listen' }
+  return { text: `${plural(book.chapters, 'chapter')}, ${length(book.duration)}.`, next: 'Listen', to: 'listen' }
 }
 
-function BookCard({ book, job, onDelete }) {
+const STEP = { narrate: 'listen', read: 'text' }
+
+/** A little variety, always the same for the same book, so the shelf doesn't look printed. */
+const height = (book) => 0.9 + (parseInt(book.id.slice(0, 2), 16) % 11) / 100
+
+function Shelved({ book, job, onDelete }) {
+  const label = job ? `${DOING[job.type]}, ${Math.round(job.progress * 100)}%`
+    : !book.ready ? (book.chapters ? 'Not read yet' : 'Scanned pages')
+    : book.ready < book.chapters ? `${book.ready} of ${book.chapters} chapters` : length(book.duration)
   return (
-    <li className="book" style={dress(book.look)}>
-      <a href={`#/book/${book.id}/${standing(book).to}`}>
-        <img src={book.cover} alt="" width="240" height="240" loading="lazy" />
-        <strong>{book.title}</strong>
-        <span>{book.author}</span>
+    <li style={{ '--tall': height(book) }}>
+      <a href={`#/book/${book.id}/${standing(book).to}`} aria-label={`${book.title}. ${label}`} onClick={() => open(book)}>
+        <Book book={book} />
       </a>
-      {job ? <Meter value={job.progress} label={`Progress of ${book.title}`} /> : <p className="hint">{standing(book).text}</p>}
-      <button className="icon-button book-delete" aria-label={`Delete ${book.title}`} onClick={() => onDelete(book)}>
-        <Trash2 size={17} />
-      </button>
+      <div className="shelf-label">
+        {job && <Meter value={job.progress} label={`Progress of ${book.title}`} />}
+        <span>{label}</span>
+        <button className="icon-button" aria-label={`Delete ${book.title}`} onClick={() => onDelete(book)}><Trash size={17} /></button>
+      </div>
     </li>
   )
 }
 
-function Latest({ book, job }) {
+function Featured({ book, job }) {
   const { text, next, to } = standing(book)
+  const started = to === 'listen' && readPosition(book.id)
+  const finished = book.ready > 0 && book.ready === book.chapters
   return (
-    <Room className="latest" look={book.look} count={14} done={job ? job.progress : book.chapters ? book.ready / book.chapters : 0}>
-      <div className="wrap latest-inside">
-        <a href={`#/book/${book.id}/${to}`} tabIndex={-1} aria-hidden="true"><img src={book.cover} alt="" width="300" height="300" /></a>
+    <section className="hero">
+      <Backdrop book={book} />
+      <div className="wrap hero-inside">
         <div>
-          <h1>{book.title}</h1>
-          {book.author && <p className="by">{book.author}</p>}
-          <p>{job ? `${DOING[job.type]}, ${Math.round(job.progress * 100)}% done.` : text}</p>
-          <a className="button button-spark button-big" href={`#/book/${book.id}/${job ? (job.type === 'narrate' ? 'listen' : job.type === 'read' ? 'text' : 'finish') : to}`}>
-            {job ? 'See how it is going' : next}
-          </a>
+          <h1 className={book.title.length > 28 ? 'long' : ''}>{book.title}</h1>
+          <p>
+            {[book.author, finished && `Read by ${firstName(book.narrator)}`].filter(Boolean).join('. ')}
+            <br />
+            {job ? `${DOING[job.type]}, ${Math.round(job.progress * 100)}% done.` : text}
+          </p>
+          <div className="button-row">
+            <a className="button button-main button-big" href={`#/book/${book.id}/${job ? STEP[job.type] ?? 'finish' : to}`} onClick={() => open(book)}>
+              {to === 'listen' && !job && <Play size={20} weight="fill" />}
+              {job ? 'See how it is going' : started ? 'Continue listening' : next}
+            </a>
+            {finished && !job && (
+              <a className="button button-glass button-big" href={`#/book/${book.id}/finish`} onClick={() => open(book)}><Download size={20} weight="bold" /> Save or share</a>
+            )}
+          </div>
         </div>
+        {!book.look.painting && <Book book={book} eager still />}
       </div>
-    </Room>
+    </section>
   )
 }
 
-function Welcome({ importing, importBook }) {
+const FIRST = { art: '/api/paintings/moon', look: { painting: 'moon', focus: [0.3, 0.55] } }
+
+function Welcome() {
+  const { importing, importBook } = useImport()
   return (
-    <Room className="welcome" look={HOUSE} count={15} playing>
-      <div className="wrap welcome-inside">
-        <h1>Turn a book into an audiobook</h1>
-        <p className="big">{importing ? `Opening ${importing} and finding its chapters.` : 'Drop a PDF, EPUB or Word file anywhere on this page.'}</p>
-        <FileButton className="button button-spark button-big" accept={ACCEPT} onFile={importBook} disabled={Boolean(importing)}>
-          {importing ? 'Opening your book' : 'Choose a book'}
-        </FileButton>
-        <ol className="how">
-          <li><b>1</b> Add your book. Sonora finds the chapters.</li>
-          <li><b>2</b> Pick a voice you like.</li>
-          <li><b>3</b> Listen, then save it as an audiobook or a video.</li>
-        </ol>
+    <section className="hero welcome">
+      <Backdrop book={FIRST} />
+      <div className="wrap hero-inside">
+        <div>
+          <h1>Turn any book into an audiobook</h1>
+          <p>Add a PDF, EPUB or Word file. Sonora finds the chapters, you pick a voice, and it reads the whole book aloud.</p>
+        </div>
       </div>
-    </Room>
+      <div className="shelves">
+        <ul className="wrap">
+          <li className="slot">
+            <FileButton accept={ACCEPT} className="empty-place" onFile={importBook} disabled={Boolean(importing)}>
+              <Plus size={34} />
+              <strong>{importing ? 'Opening your book' : 'Choose a book'}</strong>
+              <span>{importing || 'Or drop the file anywhere on this page'}</span>
+            </FileButton>
+          </li>
+        </ul>
+      </div>
+    </section>
   )
 }
 
@@ -98,7 +127,7 @@ function DeletedBooks({ onClose, onChange }) {
           <li key={book.id}>
             <span>{book.title}</span>
             <button className="button" onClick={() => act(() => api.post(`/projects/${book.id}/restore`))}>
-              <Undo2 size={16} /> Restore
+              <Undo size={16} /> Restore
             </button>
             {sure === book.id ? (
               <button className="button button-danger" onClick={() => act(() => api.delete(`/projects/${book.id}?forever=true`))}>
@@ -119,8 +148,6 @@ function DeletedBooks({ onClose, onChange }) {
 export default function Library() {
   const [books, setBooks] = useState(null)
   const [query, setQuery] = useState('')
-  const [importing, setImporting] = useState('')
-  const [dragging, setDragging] = useState(false)
   const [showDeleted, setShowDeleted] = useState(false)
   const { jobs, online } = useJobs()
   const notify = useToast()
@@ -131,17 +158,6 @@ export default function Library() {
     // Runs again when a job finishes or the connection returns.
     load().catch((error) => error.status && notify(error.message, { error: true }))
   }, [load, notify, finished, online])
-
-  async function importBook(file) {
-    setImporting(file.name)
-    try {
-      const book = await api.upload('POST', '/projects', file)
-      window.location.hash = `#/book/${book.id}`
-    } catch (error) {
-      notify(error.message, { error: true })
-    }
-    setImporting('')
-  }
 
   async function remove(book) {
     try {
@@ -158,53 +174,33 @@ export default function Library() {
 
   const jobOf = (book) => jobs.find((j) => j.project_id === book.id && isActive(j))
   const shown = (books ?? []).filter((b) => `${b.title} ${b.author}`.toLowerCase().includes(query.trim().toLowerCase()))
-  if (!books) return <Room className="welcome" look={HOUSE} aria-busy="true" />
+  if (!books) return <div className="hero" aria-busy="true" />
 
   return (
-    <div
-      className="library"
-      style={dress(HOUSE)}
-      onDragOver={(e) => {
-        e.preventDefault()
-        setDragging(true)
-      }}
-      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget) && setDragging(false)}
-      onDrop={(e) => {
-        e.preventDefault()
-        setDragging(false)
-        if (e.dataTransfer.files[0] && !importing) importBook(e.dataTransfer.files[0])
-      }}
-    >
-      {dragging && <div className="drop-over">Let go to add this book</div>}
-      {books.length ? <Latest book={books[0]} job={jobOf(books[0])} /> : <Welcome importing={importing} importBook={importBook} />}
-      <div className="wrap shelf">
-        {books.length > 0 && (
-          <>
-            <header className="page-head">
-              <h2>My books</h2>
-              {books.length > 5 && (
-                <label className="search">
-                  <Search size={17} />
-                  <input type="search" placeholder="Search your books" aria-label="Search your books" value={query} onChange={(e) => setQuery(e.target.value)} />
-                </label>
-              )}
-            </header>
-            <ul className="books">
-              <li className="book-add">
-                <FileButton className="add" accept={ACCEPT} onFile={importBook} disabled={Boolean(importing)}>
-                  <Plus size={44} strokeWidth={1.5} />
-                  <strong>{importing ? 'Opening your book' : 'Add a book'}</strong>
-                  <span>{importing || 'PDF, EPUB, Word, text or HTML. You can also drop it here.'}</span>
-                </FileButton>
-              </li>
-              {shown.map((book) => (
-                <BookCard key={book.id} book={book} onDelete={remove} job={jobOf(book)} />
-              ))}
+    <div className="library">
+      {books.length ? <Featured book={books[0]} job={jobOf(books[0])} /> : <Welcome />}
+      {books.length > 0 && (
+        <>
+          <header className="wrap shelf-head">
+            <h2>Your books</h2>
+            {books.length > 5 && (
+              <label className="search">
+                <Search size={17} />
+                <input type="search" placeholder="Search" aria-label="Search your books" value={query} onChange={(e) => setQuery(e.target.value)} />
+              </label>
+            )}
+          </header>
+          <div className="shelves">
+            <ul className="wrap">
+              {shown.map((book) => <Shelved key={book.id} book={book} onDelete={remove} job={jobOf(book)} />)}
+              {!shown.length && <li className="nothing">No book matches "{query}".</li>}
             </ul>
-            {query && !shown.length && <p>No book matches "{query}".</p>}
-          </>
-        )}
+          </div>
+        </>
+      )}
+      <div className="wrap library-foot">
         <button className="link quiet" onClick={() => setShowDeleted(true)}>Deleted books</button>
+        <a className="link quiet" href="https://www.metmuseum.org/art/collection" target="_blank" rel="noreferrer">Paintings from The Met's open collection</a>
       </div>
       {showDeleted && <DeletedBooks onClose={() => setShowDeleted(false)} onChange={load} />}
     </div>

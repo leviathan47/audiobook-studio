@@ -30,6 +30,13 @@ def chapter_summary(storage: Storage, project: dict, chapter: dict) -> dict:
     }
 
 
+def pictures(storage: Storage, project: dict) -> dict:
+    look = artwork.look(project, storage.config.project_dir(project["id"]))
+    cover = f"/api/projects/{project['id']}/cover?v={look['version']}"
+    art = f"/api/paintings/{look['painting']}" if look["painting"] else f"{cover}&shape=book&size=1000"
+    return {"look": look, "cover": f"{cover}&shape=book", "square": cover, "art": art}
+
+
 def project_summary(storage: Storage, project: dict) -> dict:
     chapters = [c for c in storage.chapters(project["id"]) if c["included"]]
     states = [chapter_state(storage, project, c) for c in chapters]
@@ -40,8 +47,8 @@ def project_summary(storage: Storage, project: dict) -> dict:
         "chapters": len(chapters), "ready": states.count("ready"),
         "duration": sum(c["render"]["duration"] for c, s in zip(chapters, states) if s != "none"),
         "estimate": estimate(sum(len(c["text"]) for c in chapters), project["settings"].narration.rate),
-        "look": artwork.look(project),
-        "cover": f"/api/projects/{project['id']}/cover?v={project['updated_at']}",
+        "narrator": project["settings"].narration.voice,
+        **pictures(storage, project),
     }
 
 

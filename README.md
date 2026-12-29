@@ -25,6 +25,8 @@ The Settings page shows whether everything Sonora needs was found.
 - **Voices**: hundreds of free Microsoft Edge voices, with speed and pitch. Characters and single chapters can have their own voice. Fix names that are read wrongly.
 - **Narrate**: runs in the background, retries failures and continues after a restart. After an edit, only the changed paragraphs are recorded again.
 - **Sound**: even volume, adjustable pauses, optional music and ambience, and a check of every chapter.
+- **Listen**: the words light up as they are read. Speed, chapter list, sleep timer, and your place is remembered.
+- **Covers**: the book's own cover when it has one. If not, one of 26 famous paintings, or your own picture.
 - **Export**: M4B, MP3, AAC or WAV, whole or by chapter, with a cover and a file list.
 - **Publish**: video, thumbnail, subtitles, title, description, tags and chapter times. Sonora never uploads anything.
 

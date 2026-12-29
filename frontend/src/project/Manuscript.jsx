@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, GripVertical, Plus } from 'lucide-react'
+import { ArrowDown, ArrowUp, Grip, Plus } from '../ui/icons'
 import { api } from '../api'
 import { length, plural } from '../format'
 import { useToast } from '../ui/toast'
@@ -106,9 +106,9 @@ function Editor({ project, chapter, isLast, accept, reload, onSelect }) {
       notify('The imported text is back.', { action: 'Undo', onAction: () => edit(before) })
     })
 
-  if (!draft) return <div className="sheet" aria-busy="true" />
+  if (!draft) return <div className="sheet paper" aria-busy="true" />
   return (
-    <div className="sheet">
+    <div className="sheet paper">
       {chapter.note && <p className="note">{chapter.note}. Tick it in the list to include it.</p>}
       {chapter.error && <p className="note note-error">{chapter.error}</p>}
       <input className="sheet-title" aria-label="Chapter title" value={draft.title} maxLength={200} onChange={(e) => edit({ title: e.target.value })} />
@@ -299,7 +299,7 @@ export default function Manuscript({ book, project, start, busy }) {
                   setOver(null)
                 }}
               >
-                <GripVertical size={16} />
+                <Grip size={16} />
               </span>
               <input type="checkbox" checked={chapter.included} aria-label={`Include ${chapter.title}`} onChange={(e) => include(chapter, e.target.checked)} />
               <button className="chapter-name" aria-current={chapter.id === selected?.id ? 'true' : undefined} onClick={() => select(chapter.id)}>

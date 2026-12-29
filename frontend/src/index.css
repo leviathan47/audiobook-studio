@@ -40,6 +40,7 @@
   .rail .brand { font-family: var(--font-book); font-size: 1.35rem; font-weight: 600; color: #fff; margin-bottom: 1.25rem; }
   .rail .brand:hover { background: none; }
   .rail .brand svg { color: var(--color-signal); }
+  .rail .donate { margin-top: auto; }
   .tally { margin-left: auto; background: var(--color-tally); color: #fff; border-radius: 1rem; min-width: 1.4rem; text-align: center; font-size: 0.8rem; }
   .skip { position: absolute; left: -999px; z-index: 50; }
   .skip:focus { left: 1rem; top: 1rem; background: #fff; padding: 0.5rem 1rem; }

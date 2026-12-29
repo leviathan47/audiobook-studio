@@ -33,6 +33,7 @@ The FFmpeg fallback path for Free Download Manager was kept. Sonora needs only `
 These matter if Sonora itself, or audio made with it, is sold. This is a list of things to check, not legal advice.
 
 - **PyMuPDF** (PDF reading) is AGPL or a paid licence, and **EbookLib** (EPUB reading) is AGPL. Selling Sonora as closed software, or offering it as a website, would mean buying a licence or replacing them. pypdfium2 has a permissive licence and could replace PyMuPDF.
-- **Piper** is GPL. It is optional and not included.
+- **Kokoro**, the offline voice model, is Apache 2.0, which allows commercial use. The package that runs it uses GPL parts (phonemizer and eSpeak NG). It is optional and installed separately.
+- **Piper** is GPL. It is also optional and installed separately.
 - **edge-tts** uses the voice service inside Microsoft's Edge browser, which is not a documented public service. It can change without notice. Check Microsoft's terms before selling recordings made with it. Azure Speech is the paid, licensed way to get similar voices and would fit in as another engine.
 - The bundled fonts, Literata and Instrument Sans, are under the Open Font License, which allows this use.

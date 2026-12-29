@@ -1,20 +1,20 @@
-"""Piper voices, which run entirely on this computer. Optional: `pip install -r requirements-local-voices.txt`."""
+"""Piper voices, which run entirely on this computer. Optional: `pip install piper-tts`."""
 
-import io
 import json
 import threading
-import wave
 from importlib.util import find_spec
 from pathlib import Path
 
+from ..manuscript.narration import sentences
 from .base import Capabilities, Mark, Speech, TTSError, TTSProvider, Voice
 from .languages import language_name
+from .local import join_sentences
 
 
 class PiperProvider(TTSProvider):
     id = "piper"
-    label = "Voices on this computer"
-    description = "Piper voices. They work without internet, and your text never leaves this computer."
+    label = "Piper voices, on this computer"
+    description = "Smaller, faster voices in many languages. They work without internet, and your text stays here."
     capabilities = Capabilities(rate=True, pitch=False, offline=True, sentence_times=True)
     concurrency = 1
 
@@ -72,23 +72,10 @@ class PiperProvider(TTSProvider):
         if not chunks:
             raise TTSError("The voice produced no audio for this text.", retry=False)
 
-        output, marks, clock = io.BytesIO(), [], 0.0
-        gap = 0.25
-        with wave.open(output, "wb") as target:
-            target.setnchannels(1)
-            target.setsampwidth(2)
-            target.setframerate(chunks[0].sample_rate)
-            from ..manuscript.narration import sentences
-            texts = sentences(text)
-            for index, chunk in enumerate(chunks):
-                length = len(chunk.audio_int16_bytes) / 2 / chunk.sample_rate
-                target.writeframes(chunk.audio_int16_bytes)
-                if len(texts) == len(chunks):
-                    marks.append(Mark(clock, clock + length, texts[index]))
-                clock += length
-                if index < len(chunks) - 1:
-                    target.writeframes(b"\0\0" * int(chunk.sample_rate * gap))
-                    clock += int(chunk.sample_rate * gap) / chunk.sample_rate
-        if not marks:  # Piper cut the sentences differently, so time the whole passage
-            marks = [Mark(0.0, clock, text)]
-        return Speech(output.getvalue(), "wav", marks)
+        texts = sentences(text)
+        if len(texts) == len(chunks):
+            return join_sentences([(c.audio_int16_bytes, t) for c, t in zip(chunks, texts)], chunks[0].sample_rate)
+        # Piper cut the sentences differently, so time the whole passage as one.
+        speech = join_sentences([(c.audio_int16_bytes, "") for c in chunks], chunks[0].sample_rate)
+        speech.marks = [Mark(0.0, speech.marks[-1].end, text)]
+        return speech

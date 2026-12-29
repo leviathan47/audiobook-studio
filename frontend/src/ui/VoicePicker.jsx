@@ -51,7 +51,7 @@ export function VoiceBrowser({ value, onPick }) {
               <small>
                 {voice.locale}
                 {voice.gender && `, ${voice.gender.toLowerCase()}`}
-                {voice.provider === 'piper' && ', on this computer'}
+                {voice.provider !== 'edge' && ', on this computer'}
               </small>
             </span>
             {onPick && (

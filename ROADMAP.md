@@ -13,9 +13,9 @@
 ## Next
 
 1. Produce one full-length public domain book with Edge voices, listen to it all, and fix what sounds wrong.
-2. Settle the licences listed in `PROJECT_AUDIT.md`. That decides how Sonora can earn money.
+2. Settle the licences listed in `PROJECT_AUDIT.md`. The app itself stays free, with optional donations. The licences matter for selling audiobooks made with it, and for any hosted version.
 3. OCR for scanned PDFs, through Tesseract on the user's computer.
-4. Download offline voices from inside Sonora.
+4. Install offline voices from inside Sonora, instead of with a separate file.
 5. A Windows installer, so Python and Node.js aren't needed.
 
 ## Later

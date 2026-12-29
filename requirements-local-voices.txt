@@ -1,2 +1,2 @@
-# Optional: voices that run on this computer, without internet.
-piper-tts>=1.3
+# Optional: Kokoro voices, which run on this computer without internet.
+kokoro-onnx>=0.4.9

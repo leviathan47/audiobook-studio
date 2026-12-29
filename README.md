@@ -30,14 +30,22 @@ The Settings page shows whether everything Sonora needs was found.
 
 ## Voices that work without internet
 
-Edge voices send the text to Microsoft. For voices that run on your computer, install [Piper](https://github.com/OHF-Voice/piper1-gpl):
+Edge voices send the text to Microsoft. Kokoro voices run on your computer, in English, Hindi, Spanish, French, Italian and Portuguese. Close Sonora, double-click **`add-local-voices.bat`** (about 350 MB to download), and start Sonora again. On macOS or Linux:
 
-```powershell
-.\venv\Scripts\python.exe -m pip install -r requirements-local-voices.txt
-.\venv\Scripts\python.exe -m piper.download_voices en_US-lessac-medium --data-dir data\voices\piper
+```sh
+venv/bin/python -m pip install -r requirements-local-voices.txt
+venv/bin/python -m sonora.tts.kokoro
 ```
 
-Restart Sonora and the voice appears in the list. Each Piper voice has its own licence, so read its model card before selling anything made with it.
+[Piper](https://github.com/OHF-Voice/piper1-gpl) voices also work: install `piper-tts` in the same way and put the voice files in `data/voices/piper`. Each Piper voice has its own licence, so read its model card before selling anything made with it.
+
+## Free to use
+
+Every feature is free. There are no paid voices, credits or subscriptions. To show a "Support Sonora" link, put the address of your donation page in `frontend/.env.local` and start Sonora again. Donating never unlocks anything.
+
+```
+VITE_DONATE_URL=https://your-donation-page
+```
 
 ## Your books
 

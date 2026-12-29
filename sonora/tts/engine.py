@@ -13,6 +13,7 @@ from ..config import Config
 from ..errors import Cancelled, SonoraError
 from .base import Mark, Speech, TTSError, TTSProvider, Voice
 from .edge import EdgeProvider
+from .kokoro import KokoroProvider
 from .piper import PiperProvider
 
 log = logging.getLogger("sonora.tts")
@@ -30,7 +31,8 @@ class SpeechEngine:
     def __init__(self, config: Config, providers: list[TTSProvider] | None = None):
         self._cache = config.cache_dir / "speech"
         self._cache.mkdir(parents=True, exist_ok=True)
-        providers = providers or [EdgeProvider(config.cache_dir), PiperProvider(config.piper_dir)]
+        providers = providers or [EdgeProvider(config.cache_dir), KokoroProvider(config.kokoro_dir),
+                                  PiperProvider(config.piper_dir)]
         self.providers = {provider.id: provider for provider in providers}
         self.retry_delay = 1.5
 

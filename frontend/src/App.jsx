@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AudioLines, Library as LibraryIcon, ListOrdered, Mic, Settings as SettingsIcon } from 'lucide-react'
+import { AudioLines, Heart, Library as LibraryIcon, ListOrdered, Mic, Settings as SettingsIcon } from 'lucide-react'
 import { JobsProvider } from './ui/JobsProvider'
 import { PlayerProvider } from './ui/PlayerProvider'
 import { ToastProvider } from './ui/ToastProvider'
@@ -26,6 +26,9 @@ const LINKS = [
   ['voices', 'Voices', Mic],
   ['settings', 'Settings', SettingsIcon],
 ]
+
+// Set VITE_DONATE_URL in frontend/.env.local to show the link. Donating never unlocks anything.
+const DONATE_URL = import.meta.env.VITE_DONATE_URL
 
 function Shell() {
   const [page, id, tab] = useRoute()
@@ -56,6 +59,12 @@ function Shell() {
             </a>
           )
         })}
+        {DONATE_URL?.startsWith('https://') && (
+          <a className="donate" href={DONATE_URL} target="_blank" rel="noreferrer">
+            <Heart size={19} />
+            <span>Support Sonora</span>
+          </a>
+        )}
       </nav>
       <main id="main" tabIndex={-1}>
         {!online && (

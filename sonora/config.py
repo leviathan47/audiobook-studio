@@ -36,11 +36,15 @@ class Config:
     def piper_dir(self) -> Path:
         return self.data_dir / "voices" / "piper"
 
+    @property
+    def kokoro_dir(self) -> Path:
+        return self.data_dir / "voices" / "kokoro"
+
     def project_dir(self, project_id: str) -> Path:
         return self.projects_dir / project_id
 
     def create_folders(self) -> None:
-        for folder in (self.projects_dir, self.cache_dir, self.logs_dir, self.piper_dir):
+        for folder in (self.projects_dir, self.cache_dir, self.logs_dir, self.piper_dir, self.kokoro_dir):
             folder.mkdir(parents=True, exist_ok=True)
 
 

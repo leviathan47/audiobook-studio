@@ -36,6 +36,12 @@ def measure(path: Path, cancel=None) -> dict:
     }
 
 
+def loudness(path: Path, cancel=None) -> float | None:
+    """Only the volume, in LUFS. Three times as fast as `measure`."""
+    log = ffmpeg.run(["-i", path, "-af", "ebur128=framelog=quiet", "-f", "null", "-"], cancel=cancel)
+    return _number(r"I:\s+(-?(?:\d+(?:\.\d+)?|inf)) LUFS", log)
+
+
 def checks(levels: dict, loudness: str, characters: int, spoken_seconds: float) -> list[dict]:
     result = []
 

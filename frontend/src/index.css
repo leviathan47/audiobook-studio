@@ -354,6 +354,8 @@
   .scene-choices [aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--amber); }
   .stack { display: grid; gap: 1.25rem; align-content: start; }
   .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  .slow-voice { margin: 0 0 1.2rem; max-width: 44rem; color: var(--amber); }
+  .file-size { display: grid; gap: 0.6rem; margin-top: 2.5rem; }
   .make { display: flex; flex-wrap: wrap; align-items: center; gap: 1.25rem; margin-top: 2.5rem; }
   .finished { margin-bottom: 4rem; }
   .finished h2 { font-size: clamp(2.2rem, 4.4vw, 3.6rem); margin-bottom: 1.5rem; }

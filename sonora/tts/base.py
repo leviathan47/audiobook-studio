@@ -59,6 +59,10 @@ class TTSProvider(ABC):
     capabilities = Capabilities()
     concurrency = 1
 
+    def at_once(self, voice: str) -> int:
+        """How many passages may be asked for at the same time with this voice."""
+        return self.concurrency
+
     def status(self) -> tuple[bool, str]:
         """(ready, explanation when it isn't)"""
         return True, ""

@@ -26,6 +26,15 @@ const RIGHTS = [
   { value: 'licensed', label: 'The owner gave me permission' },
 ]
 
+const about = (seconds, kilobits) => bytes((seconds * kilobits * 1000) / 8)
+
+/** What each size means for this book. */
+const sizes = (seconds) => [
+  { value: 'best', label: 'Best quality', hint: `An audiobook of about ${about(seconds, 96)}.` },
+  { value: 'small', label: 'Smaller', hint: `About ${about(seconds, 64)}. Most people won't hear a difference.` },
+  { value: 'smallest', label: 'Smallest', hint: `About ${about(seconds, 40)}. The voice stays clear, but sounds a little less full.` },
+]
+
 function CopyButton({ text, children }) {
   const [copied, setCopied] = useState(false)
   const notify = useToast()
@@ -254,6 +263,11 @@ export default function FinishTab({ book, project, start, busy }) {
           ))}
         </Fold>
       </div>
+
+      <section className="file-size">
+        <Choice legend="How large may the files be?" name="size" value={project.settings.size} onChange={(size) => book.changeSettings('size', size)} options={sizes(project.duration)} />
+        <p className="hint">Videos get smaller too. MP3s for audiobook stores and WAV files stay the same, because stores refuse smaller ones.</p>
+      </section>
 
       <div className="make">
         <button className="button button-main button-big" disabled={busy || Boolean(reason)} onClick={make}>

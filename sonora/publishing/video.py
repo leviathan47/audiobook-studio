@@ -16,46 +16,65 @@ from .artwork import _SANS, _TITLE, _fit, wide_image
 
 WIDTH, HEIGHT = 1920, 1080
 STILL_FPS = 2  # a still picture only changes between chapters, so a low rate keeps files small and fast to make
+STILL_LOOP = STILL_FPS * 60  # one complete picture a minute; more of them only make the file larger
 FPS, LOOP_SECONDS = 24, 20
 LOOP = FPS * LOOP_SECONDS
 TITLE_SECONDS = 9
+SIZES = {  # sound; quality and highest rate of a moving picture; quality of a still one
+    "best": {"sound": "128k", "moving": (23, 3000), "still": 20},
+    "small": {"sound": "96k", "moving": (28, 1200), "still": 27},
+    "smallest": {"sound": "64k", "moving": (32, 600), "still": 32},
+}
 _COLOUR = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
 
 
 def make(project: dict, root: Path, assembly: Assembly, work: Path, target: Path, cancel, progress, loop: Path | None = None) -> None:
     """`progress` receives a number from 0 to 1. `loop` is the book's own animation."""
+    size = SIZES[project["settings"].size]
     if loop:
         share = 0.5
         playlist = _moving(project, loop, assembly, work, cancel, lambda part: progress(part * share))
-        picture = ["-c:v", "copy"]
     else:
-        share = 0.0
-        playlist = _stills(project, root, assembly, work)
-        picture = ["-vf", f"fps={STILL_FPS},format=yuv420p", "-c:v", "libx264", "-preset", "fast", "-tune", "stillimage",
-                   "-crf", "20", "-g", str(STILL_FPS * 10)]
+        share = 0.2
+        playlist = _stills(project, root, assembly, work, size["still"], cancel, lambda part: progress(part * share))
 
     def on_time(seconds):
         progress(share + (1 - share) * min(1, seconds / max(1, assembly.duration)))
 
     ffmpeg.run(["-xerror", "-f", "concat", "-safe", "0", "-i", playlist, "-f", "concat", "-safe", "0",
-                "-i", assembly.playlist, "-map", "0:v", "-map", "1:a", *picture, "-c:a", "aac", "-b:a", "192k",
+                "-i", assembly.playlist, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac",
+                "-aac_coder", "fast", "-b:a", size["sound"],
                 "-ar", "48000", "-t", f"{assembly.duration:.3f}", "-movflags", "+faststart", target],
                cancel=cancel, on_time=on_time)
 
 
-def _stills(project, root, assembly, work) -> Path:
+def _stills(project, root, assembly, work, quality: int, cancel, progress) -> Path:
+    """One card for each chapter, repeated for as long as the chapter lasts.
+
+    Each card is encoded for a few seconds and then only repeated. Letting FFmpeg stretch a picture over a whole
+    chapter makes it keep every frame in memory, which took 14 GB for chapters of 12 minutes.
+    """
     cards = work / "cards"
     cards.mkdir()
-    lines = []
-    tracks = assembly.tracks
+    lines, tracks, first = ["ffconcat version 1.0"], assembly.tracks, 0
     for index, track in enumerate(tracks):
         card = cards / f"{index:04d}.png"
         wide_image(project, root, WIDTH, HEIGHT, track.title).save(card)
-        end = tracks[index + 1].start if index + 1 < len(tracks) else assembly.duration
-        lines += [f"file '{card.name}'", f"duration {end - track.start:.3f}"]
-    lines.append(f"file '{card.name}'")  # FFmpeg needs the last picture repeated
+        final = index + 1 == len(tracks)
+        last = round(assembly.duration * STILL_FPS) + 1 if final else round(tracks[index + 1].start * STILL_FPS)
+        whole, rest = divmod(max(0, last - first), STILL_LOOP)
+        first = max(first, last)
+        for count, times in ((STILL_LOOP, whole), (rest, 1)):
+            if count and times:
+                piece = cards / f"{index:04d}-{count}.mp4"
+                ffmpeg.run(["-loop", "1", "-framerate", str(STILL_FPS), "-i", card, "-frames:v", str(count),
+                            "-vf", "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264", "-preset", "fast",
+                            "-tune", "stillimage", "-crf", str(quality), "-g", str(STILL_LOOP), "-flags", "+cgop", *_COLOUR,
+                            "-video_track_timescale", "12288", piece], cancel=cancel)
+                lines += [f"file '{piece.name}'", f"duration {count / STILL_FPS:.6f}"] * times
+        progress((index + 1) / len(tracks))
     playlist = cards / "cards.txt"
-    playlist.write_text("\n".join(lines), encoding="utf-8")
+    playlist.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return playlist
 
 
@@ -132,6 +151,7 @@ def _moving(project, loop: Path, assembly: Assembly, work: Path, cancel, progres
 
 
 def _encode(project, loop: Path, assembly: Assembly, titles, count: int, target: Path, cancel) -> None:
+    quality, highest = SIZES[project["settings"].size]["moving"]
     inputs, steps, last = ["-i", loop], ["[0:v]setpts=PTS-STARTPTS[v0]"], "v0"
     for order, (index, at) in enumerate(titles, start=1):
         card = target.with_name(f"title-{index:05d}.png")
@@ -145,7 +165,7 @@ def _encode(project, loop: Path, assembly: Assembly, titles, count: int, target:
         steps.append(f"[{last}][c{order}]overlay=eof_action=pass:format=yuv420[v{order}]")
         last = f"v{order}"
     ffmpeg.run([*inputs, "-filter_complex", ";".join(steps), "-map", f"[{last}]", "-frames:v", str(count), "-c:v", "libx264",
-                "-preset", "veryfast", "-crf", "23", "-maxrate", "3000k", "-bufsize", "9000k", "-bf", "2", "-g", str(FPS * 5),
+                "-preset", "veryfast", "-crf", str(quality), "-maxrate", f"{highest}k", "-bufsize", f"{highest * 3}k", "-bf", "2", "-g", str(FPS * 5),
                 "-flags", "+cgop", "-r", str(FPS), "-video_track_timescale", "12288", *_COLOUR, target], cancel=cancel)
 
 

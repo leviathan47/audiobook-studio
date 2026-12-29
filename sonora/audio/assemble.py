@@ -1,6 +1,6 @@
 """Putting finished chapters together into one book, with music, ambience and gaps."""
 
-import re
+import wave
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -31,10 +31,10 @@ class Assembly:
         return [track for track in self.tracks if track.chapter]
 
 
-def _length(path: Path, cancel) -> float:
+def _length(path: Path) -> float:
     """Exact length, counted in samples."""
-    log = ffmpeg.run(["-i", path, "-af", "astats=measure_perchannel=none", "-f", "null", "-"], cancel=cancel)
-    return int(re.findall(r"Number of samples: (\d+)", log)[-1]) / RATE
+    with wave.open(str(path)) as sound:
+        return sound.getnframes() / sound.getframerate()
 
 
 def _quote(path: Path) -> str:
@@ -57,7 +57,7 @@ def assemble(chapters: list[dict], settings: ProjectSettings, audio_dir: Path, a
 
     def add(title: str, path: Path, marks=(), chapter=True):
         nonlocal clock
-        length = _length(path, cancel)
+        length = _length(path)
         tracks.append(Track(title, path, clock, length, list(marks), chapter))
         lines.append(_quote(path))
         clock += length

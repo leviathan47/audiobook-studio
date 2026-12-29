@@ -24,7 +24,7 @@ On macOS or Linux, install Python 3.10 or newer and run `./start.sh`. The Settin
 - **Sound**: even volume, adjustable pauses, optional music and ambience, and a check of every chapter.
 - **Listen**: the words light up as they are read. Speed, chapter list, sleep timer, and your place is remembered.
 - **Covers**: the book's own cover when it has one. If not, one of 26 famous paintings, or your own picture.
-- **Export**: M4B, MP3, AAC or WAV, whole or by chapter, with a cover and a file list.
+- **Export**: M4B, MP3, AAC or WAV, whole or by chapter, with a cover and a file list. Choose how large the files may be.
 - **Animation**: Sonora picks a scene from the book, paints it and makes it move behind the YouTube video. Change the description and paint it again as often as you like.
 - **Publish**: video, thumbnail, subtitles, title, description, tags and chapter times. Sonora never uploads anything.
 
@@ -59,6 +59,7 @@ Only use books you wrote, books in the public domain, or books you have permissi
 
 ## Known limits
 
+- Edge voices with "multilingual" in their name are much slower than the others. On 2026-12-29 they read about 3 times faster than speech, and ordinary ones about 20 times.
 - Scanned PDFs are read on your computer. Expect a few wrong letters, so look through the text before narrating.
 - Sonora is for one person on one computer. It has no accounts and refuses connections from other computers.
 

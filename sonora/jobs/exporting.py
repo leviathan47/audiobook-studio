@@ -26,6 +26,14 @@ FORMATS = {
 }
 
 
+# Thousands of bits a second. A voice needs far less than music, so even the smallest stays easy to understand.
+AUDIO_SIZES = {
+    "best": {"m4b": 96, "mp3": 192, "aac": 128},
+    "small": {"m4b": 64, "mp3": 96, "aac": 64},
+    "smallest": {"m4b": 40, "mp3": 56, "aac": 40},
+}
+
+
 def safe_name(value: str, fallback: str) -> str:
     """A file name that works on Windows, macOS and Linux, keeping non-English letters."""
     value = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', " ", value)
@@ -107,6 +115,9 @@ def _export(context, project, chapters, root, work, wanted) -> str:
     whole = ["-xerror", "-f", "concat", "-safe", "0", "-i", assembly.playlist]
     picture = ["-c:v", "copy", "-disposition:v:0", "attached_pic"]
     files: list[dict] = []
+    rates = AUDIO_SIZES[settings.size]
+    # FFmpeg's quick method is good enough above the smallest size, and twice as fast.
+    coder = ["-c:a", "aac", "-aac_coder", "twoloop" if settings.size == "smallest" else "fast"]
 
     for step, kind in enumerate(wanted):
         base, share = 0.2 + 0.75 * step / len(wanted), 0.75 / len(wanted)
@@ -124,7 +135,7 @@ def _export(context, project, chapters, root, work, wanted) -> str:
             for number, track in enumerate(tracks, start=1):
                 target = folder / f"{number:03d} {safe_name(track.title, 'Chapter')}.{suffix}"
                 own = {**tags, "title": track.title, "track": f"{number}/{len(tracks)}"}
-                if suffix == "mp3":
+                if suffix == "mp3":  # always 192k, because audiobook stores refuse less
                     ffmpeg.run(["-i", track.path, "-i", cover, "-map", "0:a", "-map", "1:v", "-c:a", "libmp3lame",
                                 "-b:a", "192k", "-id3v2_version", "3", *picture, *_tags(own), target], cancel=cancel)
                 else:
@@ -136,17 +147,17 @@ def _export(context, project, chapters, root, work, wanted) -> str:
         if kind == "m4b":
             target = out / f"{name}.m4b"
             ffmpeg.run([*whole, "-i", chapter_file, "-i", cover, "-map", "0:a", "-map", "2:v", "-map_metadata", "1",
-                        "-map_chapters", "1", "-c:a", "aac", "-b:a", "96k", *picture, *_tags(tags),
+                        "-map_chapters", "1", *coder, "-b:a", f"{rates['m4b']}k", *picture, *_tags(tags),
                         "-metadata", "media_type=2", "-movflags", "+faststart", "-f", "mp4", target],
                        cancel=cancel, on_time=on_time)
         elif kind == "mp3":
             target = out / f"{name}.mp3"
             ffmpeg.run([*whole, "-i", chapter_file, "-i", cover, "-map", "0:a", "-map", "2:v", "-map_metadata", "1",
-                        "-map_chapters", "1", "-c:a", "libmp3lame", "-b:a", "192k", "-id3v2_version", "3", *picture,
+                        "-map_chapters", "1", "-c:a", "libmp3lame", "-b:a", f"{rates['mp3']}k", "-id3v2_version", "3", *picture,
                         *_tags(tags), target], cancel=cancel, on_time=on_time)
         elif kind == "aac":
             target = out / f"{name}.aac"
-            ffmpeg.run([*whole, "-map", "0:a", "-c:a", "aac", "-b:a", "128k", "-f", "adts", target],
+            ffmpeg.run([*whole, "-map", "0:a", *coder, "-b:a", f"{rates['aac']}k", "-f", "adts", target],
                        cancel=cancel, on_time=on_time)
         else:
             target = out / f"{name}.wav"

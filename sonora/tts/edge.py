@@ -29,7 +29,7 @@ class EdgeProvider(TTSProvider):
     label = "Microsoft Edge voices"
     description = "Hundreds of natural voices in many languages. Free, and needs an internet connection."
     capabilities = Capabilities(rate=True, pitch=True, offline=False, sentence_times=True)
-    concurrency = 4
+    concurrency = 10
 
     def __init__(self, cache_dir: Path):
         self._list_file = cache_dir / "edge-voices.json"
@@ -40,6 +40,11 @@ class EdgeProvider(TTSProvider):
         locale = "-".join(name.split("-")[:-1])
         person = name.split("-")[-1].removesuffix("Neural").replace("Multilingual", " (multilingual)")
         return Voice(f"edge:{name}", person, locale, language_name(locale), gender, self.id)
+
+    def at_once(self, voice: str) -> int:
+        # Measured 2026-12-29: ordinary voices read 11 times faster than speech with 4 requests at once and 20 times
+        # with 10. Multilingual ones read about 3 times faster with either, and with 10 a quarter of the requests failed.
+        return 4 if "Multilingual" in voice else self.concurrency
 
     def voices(self) -> list[Voice]:
         if self._voices:

@@ -1,9 +1,12 @@
 """Turning planned segments into one finished chapter."""
 
 import array
+import os
 import sys
 import wave
+from collections import deque
 from concurrent.futures import ThreadPoolExecutor
+from itertools import islice
 from pathlib import Path
 
 from ..errors import Cancelled, SonoraError
@@ -16,6 +19,7 @@ RATE = 44_100
 PEAKS = 480
 _WINDOW = RATE // 100
 _QUIET = 110  # about -50 dB
+_DECODERS = max(2, min(6, (os.cpu_count() or 2) - 1))
 
 
 def decode(path: Path, cancel=None, gain: float = 0) -> bytes:
@@ -52,7 +56,7 @@ def balance(segments: list[Segment], speech: list[CachedSpeech], cancel=None) ->
     for voice in voices:
         # The longest passages give the steadiest measurement.
         longest = sorted((i for i, s in enumerate(segments) if s.voice == voice), key=lambda i: -len(segments[i].text))
-        measured = [quality.measure(speech[i].path, cancel)["lufs"] for i in longest[:5]]
+        measured = [quality.loudness(speech[i].path, cancel) for i in longest[:5]]
         measured = [level for level in measured if level is not None and level > -60]
         if measured:
             levels[voice] = sum(measured) / len(measured)
@@ -60,14 +64,12 @@ def balance(segments: list[Segment], speech: list[CachedSpeech], cancel=None) ->
     return {voice: max(-12.0, quietest - levels.get(voice, quietest)) for voice in voices}
 
 
-def _synthesise(engine: SpeechEngine, segments: list[Segment], cancel, progress) -> list[CachedSpeech]:
+def _synthesise(engine: SpeechEngine, segments: list[Segment], cancel, progress, pool) -> list[CachedSpeech]:
     """Fetch every segment, a few at a time. Results come back in reading order."""
     results: list[CachedSpeech] = []
-    workers = engine.concurrency({s.voice for s in segments})
-    pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="speech")
+    futures = [pool.submit(engine.speak, s.text, s.voice, s.rate, s.pitch, cancel) for s in segments]
+    done = 0
     try:
-        futures = [pool.submit(engine.speak, s.text, s.voice, s.rate, s.pitch, cancel) for s in segments]
-        done = 0
         for segment, future in zip(segments, futures):
             try:
                 results.append(future.result())
@@ -77,8 +79,27 @@ def _synthesise(engine: SpeechEngine, segments: list[Segment], cancel, progress)
             done += len(segment.text)
             progress(done)
     finally:
-        pool.shutdown(wait=True, cancel_futures=True)
+        for future in futures:
+            future.cancel()
     return results
+
+
+def _decoded(segments: list[Segment], speech: list[CachedSpeech], gains: dict[str, float], cancel):
+    """The audio of every segment in reading order. Several are decoded ahead: starting a program is slow in Windows."""
+    with ThreadPoolExecutor(_DECODERS, thread_name_prefix="decode") as pool:
+        ahead = deque()
+        waiting = iter(zip(segments, speech))
+        try:
+            while True:
+                for segment, item in islice(waiting, _DECODERS * 2 - len(ahead)):
+                    ahead.append((segment, item, pool.submit(lambda s, i: trim(decode(i.path, cancel, gains[s.voice])), segment, item)))
+                if not ahead:
+                    return
+                segment, item, future = ahead.popleft()
+                yield segment, item, future.result()
+        finally:
+            for _, _, future in ahead:
+                future.cancel()
 
 
 def _write_peaks(path: Path, cancel) -> list[int]:
@@ -102,7 +123,7 @@ def _write_peaks(path: Path, cancel) -> list[int]:
 def master(source: Path, target: Path, loudness: str, cancel=None) -> None:
     """One gain change to reach the target level, and a limiter that only touches stray peaks."""
     goal = quality.TARGETS[loudness]
-    level = quality.measure(source, cancel)["lufs"]
+    level = quality.loudness(source, cancel)
     if level is None or level <= -69:
         raise SonoraError("The audio is silent.")
     gain = max(-30.0, min(30.0, goal["lufs"] - level))
@@ -114,11 +135,12 @@ def master(source: Path, target: Path, loudness: str, cancel=None) -> None:
 
 
 def render_chapter(engine: SpeechEngine, segments: list[Segment], folder: Path, name: str, loudness: str,
-                   cancel, progress) -> dict:
-    """Create `name`.flac (the master) and `name`.mp3 (for listening). `progress` receives characters done."""
+                   cancel, progress, pool: ThreadPoolExecutor) -> dict:
+    """Create `name`.flac (the master) and `name`.mp3 (for listening). `progress` receives characters done.
+    `pool` fetches the speech, and may be shared by several chapters."""
     if not segments:
         raise SonoraError("This chapter has no words to narrate. Add text, or leave the chapter out.")
-    speech = _synthesise(engine, segments, cancel, progress)
+    speech = _synthesise(engine, segments, cancel, progress, pool)
     gains = balance(segments, speech, cancel)
     folder.mkdir(parents=True, exist_ok=True)
     raw = folder / f"{name}.raw.wav"
@@ -133,10 +155,9 @@ def render_chapter(engine: SpeechEngine, segments: list[Segment], folder: Path, 
             lead = int(RATE * 0.5)
             output.writeframes(b"\0\0" * lead)
             clock += lead
-            for index, (segment, item) in enumerate(zip(segments, speech)):
+            for index, (segment, item, (pcm, cut)) in enumerate(_decoded(segments, speech, gains, cancel)):
                 if cancel.is_set():
                     raise Cancelled
-                pcm, cut = trim(decode(item.path, cancel, gains[segment.voice]))
                 length = len(pcm) // 2
                 if not length:
                     raise SonoraError(f"The voice stayed silent for: \"{segment.text[:60]}\"")
@@ -157,9 +178,13 @@ def render_chapter(engine: SpeechEngine, segments: list[Segment], folder: Path, 
                 clock += length + len(pause) // 2
                 spoken += length
         master(raw, working[1], loudness, cancel)
-        ffmpeg.run(["-i", working[1], "-c:a", "libmp3lame", "-b:a", "96k", working[2]], cancel=cancel)
-        levels = quality.measure(working[1], cancel)
-        peaks = _write_peaks(working[1], cancel)
+        with ThreadPoolExecutor(2, thread_name_prefix="finish") as finish:
+            listening = finish.submit(ffmpeg.run, ["-i", working[1], "-c:a", "libmp3lame", "-compression_level", "7", "-b:a", "96k",
+                                                   working[2]], cancel=cancel)
+            measured = finish.submit(quality.measure, working[1], cancel)
+            peaks = _write_peaks(working[1], cancel)
+            levels = measured.result()
+            listening.result()
         working[1].replace(flac)
         working[2].replace(mp3)
     finally:

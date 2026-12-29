@@ -329,3 +329,28 @@ def test_old_audiobooks_are_brought_in(make_client, config):
 
 def test_defaults_are_valid():
     assert ProjectSettings().narration.voice.startswith("edge:")
+
+
+def test_smaller_files(client, import_text):
+    project = change_settings(client, import_text("Chapter 1\n\n" + "The snow fell on the quiet road all night long. " * 40), rights="own")
+    pid = project["id"]
+    narrate(client, pid)
+    sizes = {}
+    for size in ("best", "smallest"):
+        change_settings(client, client.get(f"/api/projects/{pid}").json(), size=size)
+        job = client.post(f"/api/projects/{pid}/export", json={"formats": ["m4b", "mp3", "chapters_mp3"]}).json()
+        assert wait_for_job(client, job["id"])["status"] == "done"
+        files = client.get(f"/api/projects/{pid}/exports").json()["audio"]["files"]
+        sizes[size] = {f["name"].split(".")[-1] if "/" not in f["name"] else "store": f["bytes"] for f in files if "jpg" not in f["name"]}
+    assert sizes["smallest"]["mp3"] < sizes["best"]["mp3"] * 0.7 and sizes["smallest"]["m4b"] < sizes["best"]["m4b"]
+    assert sizes["smallest"]["store"] == sizes["best"]["store"]  # stores refuse less than 192k
+
+
+def test_a_cancelled_narration_keeps_what_is_finished(client, import_text, provider):
+    text = "\n\n".join(f"Chapter {n}: Part {n}\n\nThis is what happened in part {n} of the story." for n in range(1, 7))
+    project = import_text(text)
+    provider.fail_times = {"part 5": 999}
+    done = narrate(client, project["id"])
+    assert done["status"] == "failed"
+    states = [c["state"] for c in client.get(f"/api/projects/{project['id']}").json()["chapters"]]
+    assert states == ["ready"] * 4 + ["none"] + ["ready"]

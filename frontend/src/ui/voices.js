@@ -61,6 +61,9 @@ export function describe(voice) {
 
 const STARTERS = ['Ava', 'Andrew', 'Hollie', 'Oliver', 'Emma', 'Brian']
 
+/** Microsoft's multilingual voices answered about five times slower than its others when this was measured. */
+export const isSlow = (voice) => voice.id.startsWith('edge:') && voice.id.includes('Multilingual')
+
 /** Six voices to begin with, in the language of the book, with the chosen one always among them. */
 export function starters(voices, language, chosenId) {
   const code = (language || 'en').slice(0, 2).toLowerCase()

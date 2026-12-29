@@ -18,7 +18,7 @@ from .piper import PiperProvider
 
 log = logging.getLogger("sonora.tts")
 CACHE_VERSION = 1
-MAX_ATTEMPTS = 4
+MAX_ATTEMPTS = 7  # a long book meets every hiccup of an online service sooner or later
 
 
 @dataclass
@@ -55,7 +55,7 @@ class SpeechEngine:
         return provider, name
 
     def concurrency(self, voice_ids: set[str]) -> int:
-        return min((self.resolve(voice)[0].concurrency for voice in voice_ids), default=1)
+        return min((provider.at_once(name) for provider, name in map(self.resolve, voice_ids)), default=1)
 
     def _key(self, provider: TTSProvider, name: str, text: str, rate: int, pitch: int) -> str:
         # An engine that ignores pitch must not miss the cache because pitch changed.
@@ -109,7 +109,7 @@ class SpeechEngine:
                                                             "error": error.message, "cause": repr(error.__cause__)})
                 if not error.retry or attempt == MAX_ATTEMPTS:
                     raise
-            if cancel.wait(self.retry_delay * 2 ** (attempt - 1) * random.uniform(0.8, 1.2)):
+            if cancel.wait(self.retry_delay * 2 ** min(attempt - 1, 4) * random.uniform(0.8, 1.2)):
                 raise Cancelled
         raise AssertionError("unreachable")
 

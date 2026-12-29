@@ -64,6 +64,7 @@ class ProjectSettings(_Model):
     audio: Audio = Field(default_factory=Audio)
     book: Book = Field(default_factory=Book)
     publish: Publish = Field(default_factory=Publish)
+    size: Literal["best", "small", "smallest"] = "best"  # how much the finished files are compressed
     rights: Literal["", "own", "public_domain", "licensed"] = ""
     assets: dict[str, str] = Field(default_factory=dict)
     painting: str = Field("", max_length=60)  # shown on the cover when the book has no picture of its own

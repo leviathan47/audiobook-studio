@@ -7,7 +7,7 @@ import { Fold } from '../ui/Fold'
 import { useToast } from '../ui/toast'
 import { VoiceBrowser, VoiceButton } from '../ui/VoicePicker'
 import { Dialog } from '../ui/controls'
-import { describe, starters, usePreview, useVoices } from '../ui/voices'
+import { describe, isSlow, starters, usePreview, useVoices } from '../ui/voices'
 
 function VoiceTile({ voice, chosen, playing, onListen, onPick }) {
   return (
@@ -204,6 +204,9 @@ export default function VoiceTab({ book, project }) {
           />
         ))}
       </ul>
+      {chosen && isSlow(chosen) && (
+        <p className="slow-voice">{chosen.name} takes much longer than most voices. For a long book, a voice without "multilingual" in its name is finished far sooner.</p>
+      )}
       <button className="button" onClick={() => setAll(true)}>See all {voices.length || ''} voices</button>
       {all && (
         <Dialog title="Choose a voice" onClose={() => setAll(false)} wide>

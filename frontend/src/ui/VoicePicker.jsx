@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Play, Search, Stop } from './icons'
 import { plural } from '../format'
 import { Dialog } from './controls'
-import { describe, usePreview, useVoices, voiceName } from './voices'
+import { describe, isSlow, usePreview, useVoices, voiceName } from './voices'
 
 export function VoiceBrowser({ value, onPick, sample }) {
   const voices = useVoices()
@@ -51,6 +51,7 @@ export function VoiceBrowser({ value, onPick, sample }) {
               <small>
                 {describe(voice)}
                 {voice.provider !== 'edge' && ', on this computer'}
+                {isSlow(voice) && ', slow for long books'}
               </small>
             </span>
             {onPick && (

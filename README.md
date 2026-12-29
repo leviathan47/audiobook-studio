@@ -1,82 +1,76 @@
-# Sonora — Audiobook Studio
+# Sonora
 
-Sonora is an audiobook-generation MVP. It has a React/Vite frontend and a FastAPI backend that extracts text from PDF, EPUB and TXT files, generates chapter MP3s with Microsoft Edge TTS, and can merge or ZIP the results.
+Sonora turns a book you have the right to use into a finished audiobook, on your own computer.
 
-> **Development status:** This repository is an MVP, not a production-ready public SaaS. It currently stores jobs and audio on the local filesystem, uses in-process background tasks, and does not provide user authentication or private per-user storage. Do not deploy it with private user content on a public server yet.
+Drop in a PDF, EPUB, Word, text or HTML file. Sonora finds the chapters and cleans up the text. You check it, choose voices and press Narrate. You get audiobook files with chapters and a cover, and a kit for YouTube with a video, thumbnail, subtitles and description.
 
-## Project structure
+## Start it
 
-- `frontend/` — React 19 + Vite user interface.
-- `backend/main.py` — FastAPI upload, generation, progress, library and download API.
-- `app/core/extractor.py` — PDF, EPUB and TXT extraction and chapter detection.
-- `app/core/speech.py` — Edge TTS MP3 generation.
-- `app/main.py` — older Streamlit interface retained for reference.
-- `output/` — local generated files and job metadata (ignored by Git).
+On Windows, nothing has to be installed first:
 
-## Requirements
+1. [Download Sonora](https://github.com/leviathan47/audiobook-studio/archive/refs/heads/main.zip), right-click the file and choose **Extract All**.
+2. Open the new folder and double-click **`start.bat`**. If Windows shows a blue warning, choose **More info**, then **Run anyway**.
 
-- Python 3.10 or newer.
-- Node.js supported by the installed Vite version.
-- FFmpeg for merging chapter MP3 files. Make sure `ffmpeg` is available on PATH. The backend also has a Windows-specific fallback path for one local installation.
+The first start downloads about 200 MB and takes a few minutes. After that, Sonora opens in your browser by itself. Keep its window open while you use it.
 
-## Run locally (Windows PowerShell)
+On macOS or Linux, install Python 3.10 or newer and run `./start.sh`. The Settings page shows whether everything Sonora needs was found.
 
-From the repository root:
+## What it does
 
-```powershell
-py -m venv venv
-.\venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-pip install -r requirements.txt
-uvicorn backend.main:app --reload --port 8000
+- **Import**: finds chapters from the book's own contents list, headings or wording. Removes page headers, page numbers and footnote numbers, and lists everything it removed.
+- **Edit**: change text, rename, reorder, split, join or leave out chapters. The imported text can always be restored.
+- **Voices**: hundreds of free Microsoft Edge voices, with speed and pitch. Characters and single chapters can have their own voice. Fix names that are read wrongly.
+- **Narrate**: runs in the background, retries failures and continues after a restart. After an edit, only the changed paragraphs are recorded again.
+- **Sound**: even volume, adjustable pauses, optional music and ambience, and a check of every chapter.
+- **Listen**: the words light up as they are read. Speed, chapter list, sleep timer, and your place is remembered.
+- **Covers**: the book's own cover when it has one. If not, one of 26 famous paintings, or your own picture.
+- **Export**: M4B, MP3, AAC or WAV, whole or by chapter, with a cover and a file list. Choose how large the files may be.
+- **Animation**: Sonora picks a scene from the book, paints it and makes it move behind the YouTube video. Change the description and paint it again as often as you like.
+- **Publish**: video, thumbnail, subtitles, title, description, tags and chapter times. Sonora never uploads anything.
+
+## The book's own animation
+
+On the Finish step, choose YouTube and press the button. It works in Windows, on your own computer, and is free. The first time, it downloads 6.7 GB of painting tools. A graphics card with 4 GB is meant to be enough, but the speed on such a card hasn't been measured yet.
+
+## Voices that work without internet
+
+Edge voices send the text to Microsoft. Kokoro voices run on your computer, in English, Hindi, Spanish, French, Italian and Portuguese. Close Sonora, double-click **`add-local-voices.bat`** (about 350 MB to download), and start Sonora again. On macOS or Linux:
+
+```sh
+venv/bin/python -m pip install -r requirements-local-voices.txt
+venv/bin/python -m sonora.tts.kokoro
 ```
 
-In a second terminal:
+[Piper](https://github.com/OHF-Voice/piper1-gpl) voices also work: install `piper-tts` in the same way and put the voice files in `data/voices/piper`. Each Piper voice has its own licence, so read its model card before selling anything made with it.
 
-```powershell
-cd frontend
-npm install
-npm run dev
+## Free to use
+
+Every feature is free. There are no paid voices, credits or subscriptions. To show a "Support Sonora" link, put the address of your donation page in `frontend/.env.local` and build the interface again (see below). Donating never unlocks anything.
+
+```
+VITE_DONATE_URL=https://your-donation-page
 ```
 
-Open the Vite URL printed in the terminal (normally http://localhost:5173).
+## Your books
 
-To point the frontend at another API host, copy `frontend/.env.example` to `frontend/.env.local`, set `VITE_API_URL`, and restart the Vite server. The default remains `http://127.0.0.1:8000`.
+Everything is in one folder: books, audio and settings. In Windows that is `%LOCALAPPDATA%\Sonora\data`, so a newer download of Sonora finds the same books. On other systems, or if there already is a `data` folder next to `start.bat`, it is that `data` folder. Copy it to make a backup. Audiobooks made with the first version of Sonora (the `output` folder) are copied into the library automatically.
 
-The API health endpoint is http://127.0.0.1:8000/api/health and interactive API documentation is at http://127.0.0.1:8000/docs.
+Only use books you wrote, books in the public domain, or books you have permission to record. Before selling, read "Licences to settle" in [PROJECT_AUDIT.md](PROJECT_AUDIT.md).
 
-## Automated checks
+## Known limits
 
-Run the Python extraction tests from the repository root:
+- Edge voices with "multilingual" in their name are much slower than the others. On 2026-12-29 they read about 3 times faster than speech, and ordinary ones about 20 times.
+- Scanned PDFs are read on your computer. Expect a few wrong letters, so look through the text before narrating.
+- Sonora is for one person on one computer. It has no accounts and refuses connections from other computers.
 
-```powershell
-python -m pytest -q
+## For developers
+
+```sh
+pip install -r requirements-dev.txt
+python -m pytest -q                     # needs FFmpeg, not the internet
+uvicorn backend.main:app --reload       # API on port 8000
+cd frontend && npm ci && npm run dev   # interface, passes /api to port 8000
+npm run lint && npm run build           # commit frontend/dist too: it is what people run
 ```
 
-Run the frontend checks from `frontend/`:
-
-```powershell
-npm run lint
-npm run build
-```
-
-GitHub Actions runs these checks on pushes to `main` and `sonora/**` branches and on pull requests.
-
-## Current MVP limits
-
-- Upload formats: PDF, EPUB and TXT.
-- Maximum upload size: 25 MB.
-- Maximum extracted text: 50,000 characters per book.
-- Generation uses the Edge TTS service and requires an internet connection.
-- Chapter detection for TXT/PDF is heuristic; scanned PDFs need OCR, which is not included.
-- EPUB chapter order follows the EPUB spine.
-- Background generation is in-process and can be interrupted by a server restart.
-- Job metadata and generated audio are stored locally in `output/`.
-
-## Important production gaps
-
-Before accepting real customer books or payments, Sonora needs persistent job workers/queue, database-backed job state, authentication and authorization, per-user private object storage, upload scanning and stronger resource limits, rate limiting, observability, backups, retention/deletion controls, and payment/webhook integration. The current local audio routes are not user-authenticated.
-
-## Git hygiene
-
-Do not commit `.env` files, credentials, uploaded books, generated audio, or the local `output/` directory. Keep secrets in environment variables and use `.env.example` only for placeholder names.
+See [ARCHITECTURE.md](ARCHITECTURE.md), [ROADMAP.md](ROADMAP.md) and [TASKS.md](TASKS.md). `SONORA_DATA_DIR` moves the data folder, `SONORA_PAINTING_DIR` the painting tools, and `SONORA_FFMPEG` points to a particular FFmpeg.

@@ -14,13 +14,22 @@ output/
 *.mp3
 *.wav
 
+# Set-up tools
+/tools/*.exe
+/tools/*.zip
+
 # Node
 node_modules/
 frontend/node_modules/
-frontend/dist/
 
 # Editors and operating systems
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Sonora books, audio and voices
+/data/
+*.m4b
+*.flac
+*.onnx

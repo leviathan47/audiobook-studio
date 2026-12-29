@@ -1,0 +1,288 @@
+[
+ {
+  "id": "andes",
+  "title": "Heart of the Andes",
+  "artist": "Frederic Edwin Church",
+  "year": "1859",
+  "focus": [
+   0.62,
+   0.6
+  ],
+  "source": "https://www.metmuseum.org/art/collection/search/10481"
+ },
+ {
+  "id": "oxbow",
+  "title": "The Oxbow",
+  "artist": "Thomas Cole",
+  "year": "1836",
+  "focus": [
+   0.14,
+   0.5
+  ],
+  "source": "https://www.metmuseum.org/art/collection/search/10497"
+ },
+ {
+  "id": "northeaster",
+  "title": "Northeaster",
+  "artist": "Winslow Homer",
+  "year": "1895",
+  "focus": [
+   0.66,
+   0.62
+  ],
+  "source": "https://www.metmuseum.org/art/collection/search/11130"
+ },
+ {
+  "id": "harvesters",
+  "title": "The Harvesters",
+  "artist": "Pieter Bruegel the Elder",
+  "year": "1565",
+  "focus": [
+   0.62,
+   0.5
+  ],
+  "source": "https://www.metmuseum.org/art/collection/search/435809"
+ },
+ {
+  "id": "apples",
+  "title": "Still Life with Apples and a Pot of Primroses",
+  "artist": "Paul Cézanne",
+  "year": "about 1890",
+  "focus": [
+   0.66,
+   0.5
+  ],
+  "source": "https://www.metmuseum.org/art/collection/search/435882"
+ },
+ {
+  "id": "irises",
+  "title": "Irises",
+  "artist": "Vincent van Gogh",
+  "year": "1890",
+  "focus": [
+   0.5,
+   0.5
+  ],
+  "source": "https://www.metmuseum.org/art/collection/search/436528"
+ },
+ {
+  "id": "wheat-field",
+  "title": "Wheat Field with Cypresses",
+  "artist": "Vincent van Gogh",
+  "year": "1889",
+  "focus": [
+   0.86,
+   0.5
+  ],
+  "source": "https://www.metmuseum.org/art/collection/search/436535"
+ },
+ {
+  "id": "venice",
+  "title": "Venice, from the Porch of Madonna della Salute",
+  "artist": "J. M. W. Turner",
+  "year": "about 1835",
+  "focus": [
+   0.42,
+   0.55
+  ],
+  "source": "https://www.metmuseum.org/art/collection/search/437853"
+ },
+ {
+  "id": "water-pitcher",
+  "title": "Young Woman with a Water Pitcher",
+  "artist": "Johannes Vermeer",
+  "year": "about 1662",
+  "focus": [
+   0.45,
+   0.4
+  ],
+  "source": "https://www.metmuseum.org/art/collection/search/437881"
+ },
+ {
+  "id": "cypresses",
+  "title": "Cypresses",
+  "artist": "Vincent van Gogh",
+  "year": "1889",
+  "focus": [
+   0.4,
+   0.5
+  ],
+  "source": "https://www.metmuseum.org/art/collection/search/437980"
+ },
+ {
+  "id": "chrysanthemums",
+  "title": "Bouquet of Chrysanthemums",
+  "artist": "Auguste Renoir",
+  "year": "1881",
+  "focus": [
+   0.5,
+   0.45
+  ],
+  "source": "https://www.metmuseum.org/art/collection/search/438012"
+ },
+ {
+  "id": "moon",
+  "title": "Two Men Contemplating the Moon",
+  "artist": "Caspar David Friedrich",
+  "year": "about 1825",
+  "focus": [
+   0.24,
+   0.5
+  ],
+  "source": "https://www.metmuseum.org/art/collection/search/438417"
+ },
+ {
+  "id": "great-wave",
+  "title": "Under the Wave off Kanagawa",
+  "artist": "Katsushika Hokusai",
+  "year": "about 1831",
+  "focus": [
+   0.3,
+   0.5
+  ],
+  "source": "https://www.metmuseum.org/art/collection/search/45434"
+ },
+ {
+  "id": "fur-traders",
+  "title": "Fur Traders Descending the Missouri",
+  "artist": "George Caleb Bingham",
+  "year": "1845",
+  "focus": [
+   0.55,
+   0.7
+  ],
+  "source": "https://www.metmuseum.org/art/collection/search/10159"
+ },
+ {
+  "id": "rower",
+  "title": "The Champion Single Sculls",
+  "artist": "Thomas Eakins",
+  "year": "1871",
+  "focus": [
+   0.52,
+   0.5
+  ],
+  "source": "https://www.metmuseum.org/art/collection/search/10819"
+ },
+ {
+  "id": "gorge",
+  "title": "A Gorge in the Mountains",
+  "artist": "Sanford Robinson Gifford",
+  "year": "1862",
+  "focus": [
+   0.4,
+   0.5
+  ],
+  "source": "https://www.metmuseum.org/art/collection/search/10946"
+ },
+ {
+  "id": "thunder-storm",
+  "title": "Approaching Thunder Storm",
+  "artist": "Martin Johnson Heade",
+  "year": "1859",
+  "focus": [
+   0.52,
+   0.5
+  ],
+  "source": "https://www.metmuseum.org/art/collection/search/11050"
+ },
+ {
+  "id": "moonlight",
+  "title": "Moonlight, Wood Island Light",
+  "artist": "Winslow Homer",
+  "year": "1894",
+  "focus": [
+   0.4,
+   0.5
+  ],
+  "source": "https://www.metmuseum.org/art/collection/search/11127"
+ },
+ {
+  "id": "eatons-neck",
+  "title": "Eaton's Neck, Long Island",
+  "artist": "John Frederick Kensett",
+  "year": "1872",
+  "focus": [
+   0.8,
+   0.5
+  ],
+  "source": "https://www.metmuseum.org/art/collection/search/11307"
+ },
+ {
+  "id": "reader",
+  "title": "A Woman Reading",
+  "artist": "Camille Corot",
+  "year": "about 1869",
+  "focus": [
+   0.45,
+   0.5
+  ],
+  "source": "https://www.metmuseum.org/art/collection/search/435991"
+ },
+ {
+  "id": "sunflowers",
+  "title": "Sunflowers",
+  "artist": "Vincent van Gogh",
+  "year": "1887",
+  "focus": [
+   0.4,
+   0.5
+  ],
+  "source": "https://www.metmuseum.org/art/collection/search/436524"
+ },
+ {
+  "id": "toledo",
+  "title": "View of Toledo",
+  "artist": "El Greco",
+  "year": "about 1599",
+  "focus": [
+   0.5,
+   0.5
+  ],
+  "source": "https://www.metmuseum.org/art/collection/search/436575"
+ },
+ {
+  "id": "water-lilies",
+  "title": "Bridge over a Pond of Water Lilies",
+  "artist": "Claude Monet",
+  "year": "1899",
+  "focus": [
+   0.5,
+   0.5
+  ],
+  "source": "https://www.metmuseum.org/art/collection/search/437127"
+ },
+ {
+  "id": "sainte-adresse",
+  "title": "Garden at Sainte-Adresse",
+  "artist": "Claude Monet",
+  "year": "1867",
+  "focus": [
+   0.35,
+   0.5
+  ],
+  "source": "https://www.metmuseum.org/art/collection/search/437133"
+ },
+ {
+  "id": "jalais-hill",
+  "title": "Jalais Hill, Pontoise",
+  "artist": "Camille Pissarro",
+  "year": "1867",
+  "focus": [
+   0.6,
+   0.5
+  ],
+  "source": "https://www.metmuseum.org/art/collection/search/437299"
+ },
+ {
+  "id": "ejiri",
+  "title": "Ejiri in Suruga Province",
+  "artist": "Katsushika Hokusai",
+  "year": "about 1830",
+  "focus": [
+   0.4,
+   0.5
+  ],
+  "source": "https://www.metmuseum.org/art/collection/search/55735"
+ }
+]

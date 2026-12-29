@@ -1,0 +1,2 @@
+# Optional: Kokoro voices, which run on this computer without internet.
+kokoro-onnx>=0.4.9

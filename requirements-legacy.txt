@@ -1,0 +1,3 @@
+# Only for the old Streamlit prototype in app/main.py.
+streamlit
+pydub

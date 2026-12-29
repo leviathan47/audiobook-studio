@@ -1,4 +1,4 @@
-@import 'tailwindcss';
+@import 'tailwindcss' source('./'); /* only the source: the built interface is in the repository too */
 
 @theme {
   --color-ink: #f5f0e6;

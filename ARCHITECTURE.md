@@ -10,6 +10,7 @@ sonora/
   tts/          speech engines behind one interface, cache, retries
   audio/        FFmpeg, chapter rendering, quality checks, book assembly
   jobs/         queue, narration job, export and publishing jobs
+  painting/     the book's animation: downloads, choosing a scene, painting, movement
   publishing/   artwork, metadata, subtitles, video
   api/          FastAPI routes
 frontend/src/   ui/ (shared), pages/, project/ (one file for each tab)

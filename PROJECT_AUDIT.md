@@ -36,5 +36,7 @@ These matter if Sonora itself, or audio made with it, is sold. This is a list of
 - **Kokoro**, the offline voice model, is Apache 2.0, which allows commercial use. The package that runs it uses GPL parts (phonemizer and eSpeak NG). It is optional and installed separately.
 - **Piper** is GPL. It is also optional and installed separately.
 - **edge-tts** uses the voice service inside Microsoft's Edge browser, which is not a documented public service. It can change without notice. Check Microsoft's terms before selling recordings made with it. Azure Speech is the paid, licensed way to get similar voices and would fit in as another engine.
+- **The animation** uses Z-Image-Turbo, Qwen3-4B-Instruct-2507, Depth Anything V2 Small and CLIPSeg, all Apache 2.0, and the programs stable-diffusion.cpp and llama.cpp, both MIT. All allow commercial use. They are downloaded only when the person asks. Paintings can still look like something protected: don't describe characters from modern films or books you have no right to.
+- **FFmpeg** comes with the imageio-ffmpeg package. That build contains x264 and is GPL, which matters if Sonora is ever sold as closed software.
 - The bundled fonts, Literata, Hanken Grotesk and Playfair Display, are under the Open Font License, and the Phosphor icons are MIT. Both allow this use.
 - The 26 paintings used as covers are from The Metropolitan Museum of Art's Open Access collection, which it places in the public domain (CC0). Each one's artist, year and page is in `sonora/assets/paintings/paintings.json`.

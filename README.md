@@ -6,17 +6,14 @@ Drop in a PDF, EPUB, Word, text or HTML file. Sonora finds the chapters and clea
 
 ## Start it
 
-You need three free programs, installed once:
+On Windows, nothing has to be installed first:
 
-| Program | Windows |
-| --- | --- |
-| [Python](https://www.python.org/downloads/) 3.10 or newer | Tick "Add python.exe to PATH" in the installer |
-| [Node.js](https://nodejs.org/) 22 or newer | Use the normal installer |
-| FFmpeg | Open a terminal and run `winget install Gyan.FFmpeg` |
+1. [Download Sonora](https://github.com/leviathan47/audiobook-studio/archive/refs/heads/main.zip), right-click the file and choose **Extract All**.
+2. Open the new folder and double-click **`start.bat`**. If Windows shows a blue warning, choose **More info**, then **Run anyway**.
 
-Then double-click **`start.bat`** (on macOS or Linux, run `./start.sh`). The first start takes a few minutes. After that, Sonora opens in your browser by itself. Keep its window open while you use it.
+The first start downloads about 200 MB and takes a few minutes. After that, Sonora opens in your browser by itself. Keep its window open while you use it.
 
-The Settings page shows whether everything Sonora needs was found.
+On macOS or Linux, install Python 3.10 or newer and run `./start.sh`. The Settings page shows whether everything Sonora needs was found.
 
 ## What it does
 
@@ -28,7 +25,12 @@ The Settings page shows whether everything Sonora needs was found.
 - **Listen**: the words light up as they are read. Speed, chapter list, sleep timer, and your place is remembered.
 - **Covers**: the book's own cover when it has one. If not, one of 26 famous paintings, or your own picture.
 - **Export**: M4B, MP3, AAC or WAV, whole or by chapter, with a cover and a file list.
+- **Animation**: Sonora picks a scene from the book, paints it and makes it move behind the YouTube video. Change the description and paint it again as often as you like.
 - **Publish**: video, thumbnail, subtitles, title, description, tags and chapter times. Sonora never uploads anything.
+
+## The book's own animation
+
+On the Finish step, choose YouTube and press the button. It works in Windows, on your own computer, and is free. The first time, it downloads 6.7 GB of painting tools. A graphics card with 4 GB is meant to be enough, but the speed on such a card hasn't been measured yet.
 
 ## Voices that work without internet
 
@@ -43,7 +45,7 @@ venv/bin/python -m sonora.tts.kokoro
 
 ## Free to use
 
-Every feature is free. There are no paid voices, credits or subscriptions. To show a "Support Sonora" link, put the address of your donation page in `frontend/.env.local` and start Sonora again. Donating never unlocks anything.
+Every feature is free. There are no paid voices, credits or subscriptions. To show a "Support Sonora" link, put the address of your donation page in `frontend/.env.local` and build the interface again (see below). Donating never unlocks anything.
 
 ```
 VITE_DONATE_URL=https://your-donation-page
@@ -51,7 +53,7 @@ VITE_DONATE_URL=https://your-donation-page
 
 ## Your books
 
-Everything is in the `data` folder: books, audio and settings. Copy that folder to make a backup. Audiobooks made with the first version of Sonora (the `output` folder) are copied into the library automatically.
+Everything is in one folder: books, audio and settings. In Windows that is `%LOCALAPPDATA%\Sonora\data`, so a newer download of Sonora finds the same books. On other systems, or if there already is a `data` folder next to `start.bat`, it is that `data` folder. Copy it to make a backup. Audiobooks made with the first version of Sonora (the `output` folder) are copied into the library automatically.
 
 Only use books you wrote, books in the public domain, or books you have permission to record. Before selling, read "Licences to settle" in [PROJECT_AUDIT.md](PROJECT_AUDIT.md).
 
@@ -66,8 +68,8 @@ Only use books you wrote, books in the public domain, or books you have permissi
 pip install -r requirements-dev.txt
 python -m pytest -q                     # needs FFmpeg, not the internet
 uvicorn backend.main:app --reload       # API on port 8000
-cd frontend && npm install && npm run dev   # interface, passes /api to port 8000
-npm run lint && npm run build
+cd frontend && npm ci && npm run dev   # interface, passes /api to port 8000
+npm run lint && npm run build           # commit frontend/dist too: it is what people run
 ```
 
-See [ARCHITECTURE.md](ARCHITECTURE.md), [ROADMAP.md](ROADMAP.md) and [TASKS.md](TASKS.md). `SONORA_DATA_DIR` moves the data folder, and `SONORA_FFMPEG` points to a particular FFmpeg.
+See [ARCHITECTURE.md](ARCHITECTURE.md), [ROADMAP.md](ROADMAP.md) and [TASKS.md](TASKS.md). `SONORA_DATA_DIR` moves the data folder, `SONORA_PAINTING_DIR` the painting tools, and `SONORA_FFMPEG` points to a particular FFmpeg.

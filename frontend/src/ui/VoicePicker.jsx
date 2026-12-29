@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react'
 import { Play, Search, Square } from 'lucide-react'
 import { plural } from '../format'
 import { Dialog } from './controls'
-import { usePreview, useVoices, voiceName } from './voices'
+import { describe, usePreview, useVoices, voiceName } from './voices'
 
-export function VoiceBrowser({ value, onPick }) {
+export function VoiceBrowser({ value, onPick, sample }) {
   const voices = useVoices()
   const [playing, listen] = usePreview()
   const chosen = voices.find((v) => v.id === value)
@@ -43,14 +43,13 @@ export function VoiceBrowser({ value, onPick }) {
       <ul className="voice-list">
         {found.map((voice) => (
           <li key={voice.id} className={voice.id === value ? 'chosen' : ''}>
-            <button className="icon-button" aria-label={playing === voice.id ? `Stop ${voice.name}` : `Listen to ${voice.name}`} onClick={() => listen(voice.id)}>
+            <button className="icon-button" aria-label={playing === voice.id ? `Stop ${voice.name}` : `Listen to ${voice.name}`} onClick={() => listen(voice.id, sample?.(voice))}>
               {playing === voice.id ? <Square size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}
             </button>
             <span>
               <strong>{voice.name}</strong>
               <small>
-                {voice.locale}
-                {voice.gender && `, ${voice.gender.toLowerCase()}`}
+                {describe(voice)}
                 {voice.provider !== 'edge' && ', on this computer'}
               </small>
             </span>
@@ -67,7 +66,7 @@ export function VoiceBrowser({ value, onPick }) {
   )
 }
 
-export function VoiceButton({ value, onChange, label, placeholder }) {
+export function VoiceButton({ value, onChange, label, placeholder, sample }) {
   const voices = useVoices()
   const [open, setOpen] = useState(false)
   return (
@@ -80,6 +79,7 @@ export function VoiceButton({ value, onChange, label, placeholder }) {
         <Dialog title={label} onClose={() => setOpen(false)} wide>
           <VoiceBrowser
             value={value}
+            sample={sample}
             onPick={(id) => {
               onChange(id)
               setOpen(false)

@@ -1,40 +1,74 @@
 import { useCallback, useEffect, useState } from 'react'
-import { BookUp, Search, Trash2, Undo2 } from 'lucide-react'
+import { Plus, Search, Trash2, Undo2 } from 'lucide-react'
 import { api } from '../api'
-import { length, plural } from '../format'
+import { DOING, length, plural } from '../format'
 import { Dialog, FileButton, Meter } from '../ui/controls'
+import { dress, HOUSE } from '../ui/look'
 import { isActive, useJobs } from '../ui/player'
+import { Room } from '../ui/Room'
 import { useToast } from '../ui/toast'
 
 const ACCEPT = '.pdf,.epub,.docx,.txt,.html,.htm'
 
+/** Where a book stands, and the one thing to do next. */
+function standing(book) {
+  if (book.scanned > 0 && !book.chapters) return { text: 'A scanned book. Sonora has to read its pages first.', next: 'Read the pages', to: 'text' }
+  if (!book.ready) return { text: `${plural(book.chapters, 'chapter')}, about ${length(book.estimate)} when it's read aloud.`, next: 'Choose a voice', to: 'voice' }
+  if (book.ready < book.chapters) return { text: `${book.ready} of ${plural(book.chapters, 'chapter')} read aloud so far.`, next: 'Carry on', to: 'listen' }
+  return { text: `Finished. ${length(book.duration)} long.`, next: 'Listen', to: 'listen' }
+}
+
 function BookCard({ book, job, onDelete }) {
-  const left = book.chapters - book.ready
   return (
-    <li className="book">
-      <a href={`#/book/${book.id}`}>
+    <li className="book" style={dress(book.look)}>
+      <a href={`#/book/${book.id}/${standing(book).to}`}>
         <img src={book.cover} alt="" width="240" height="240" loading="lazy" />
         <strong>{book.title}</strong>
-        {book.author && <span>{book.author}</span>}
+        <span>{book.author}</span>
       </a>
-      {job ? (
-        <>
-          <Meter value={job.progress} label={`Progress of ${book.title}`} />
-          <p className="hint">{job.message || 'Waiting for its turn'}</p>
-        </>
-      ) : (
-        <p className="hint">
-          {book.scanned > 0 && !book.chapters
-            ? 'Scanned book, waiting to be read'
-            : left === 0 && book.chapters > 0
-            ? `${length(book.duration)}, ready to export`
-            : `${plural(left, 'chapter')} to narrate, about ${length(book.estimate)} in all`}
-        </p>
-      )}
+      {job ? <Meter value={job.progress} label={`Progress of ${book.title}`} /> : <p className="hint">{standing(book).text}</p>}
       <button className="icon-button book-delete" aria-label={`Delete ${book.title}`} onClick={() => onDelete(book)}>
         <Trash2 size={17} />
       </button>
     </li>
+  )
+}
+
+function Latest({ book, job }) {
+  const { text, next, to } = standing(book)
+  return (
+    <Room className="latest" look={book.look} count={14} done={job ? job.progress : book.chapters ? book.ready / book.chapters : 0}>
+      <div className="wrap latest-inside">
+        <a href={`#/book/${book.id}/${to}`} tabIndex={-1} aria-hidden="true"><img src={book.cover} alt="" width="300" height="300" /></a>
+        <div>
+          <h1>{book.title}</h1>
+          {book.author && <p className="by">{book.author}</p>}
+          <p>{job ? `${DOING[job.type]}, ${Math.round(job.progress * 100)}% done.` : text}</p>
+          <a className="button button-spark button-big" href={`#/book/${book.id}/${job ? (job.type === 'narrate' ? 'listen' : job.type === 'read' ? 'text' : 'finish') : to}`}>
+            {job ? 'See how it is going' : next}
+          </a>
+        </div>
+      </div>
+    </Room>
+  )
+}
+
+function Welcome({ importing, importBook }) {
+  return (
+    <Room className="welcome" look={HOUSE} count={15} playing>
+      <div className="wrap welcome-inside">
+        <h1>Turn a book into an audiobook</h1>
+        <p className="big">{importing ? `Opening ${importing} and finding its chapters.` : 'Drop a PDF, EPUB or Word file anywhere on this page.'}</p>
+        <FileButton className="button button-spark button-big" accept={ACCEPT} onFile={importBook} disabled={Boolean(importing)}>
+          {importing ? 'Opening your book' : 'Choose a book'}
+        </FileButton>
+        <ol className="how">
+          <li><b>1</b> Add your book. Sonora finds the chapters.</li>
+          <li><b>2</b> Pick a voice you like.</li>
+          <li><b>3</b> Listen, then save it as an audiobook or a video.</li>
+        </ol>
+      </div>
+    </Room>
   )
 }
 
@@ -122,12 +156,14 @@ export default function Library() {
     }
   }
 
+  const jobOf = (book) => jobs.find((j) => j.project_id === book.id && isActive(j))
   const shown = (books ?? []).filter((b) => `${b.title} ${b.author}`.toLowerCase().includes(query.trim().toLowerCase()))
-  const empty = books?.length === 0
+  if (!books) return <Room className="welcome" look={HOUSE} aria-busy="true" />
 
   return (
     <div
-      className="page"
+      className="library"
+      style={dress(HOUSE)}
       onDragOver={(e) => {
         e.preventDefault()
         setDragging(true)
@@ -139,40 +175,37 @@ export default function Library() {
         if (e.dataTransfer.files[0] && !importing) importBook(e.dataTransfer.files[0])
       }}
     >
-      <header className="page-head">
-        <h1>Library</h1>
-        {books?.length > 3 && (
-          <label className="search">
-            <Search size={16} />
-            <input type="search" placeholder="Search your books" aria-label="Search your books" value={query} onChange={(e) => setQuery(e.target.value)} />
-          </label>
+      {dragging && <div className="drop-over">Let go to add this book</div>}
+      {books.length ? <Latest book={books[0]} job={jobOf(books[0])} /> : <Welcome importing={importing} importBook={importBook} />}
+      <div className="wrap shelf">
+        {books.length > 0 && (
+          <>
+            <header className="page-head">
+              <h2>My books</h2>
+              {books.length > 5 && (
+                <label className="search">
+                  <Search size={17} />
+                  <input type="search" placeholder="Search your books" aria-label="Search your books" value={query} onChange={(e) => setQuery(e.target.value)} />
+                </label>
+              )}
+            </header>
+            <ul className="books">
+              <li className="book-add">
+                <FileButton className="add" accept={ACCEPT} onFile={importBook} disabled={Boolean(importing)}>
+                  <Plus size={44} strokeWidth={1.5} />
+                  <strong>{importing ? 'Opening your book' : 'Add a book'}</strong>
+                  <span>{importing || 'PDF, EPUB, Word, text or HTML. You can also drop it here.'}</span>
+                </FileButton>
+              </li>
+              {shown.map((book) => (
+                <BookCard key={book.id} book={book} onDelete={remove} job={jobOf(book)} />
+              ))}
+            </ul>
+            {query && !shown.length && <p>No book matches "{query}".</p>}
+          </>
         )}
-        <button className="button" onClick={() => setShowDeleted(true)}>
-          Deleted books
-        </button>
-      </header>
-
-      <div className={`drop ${empty ? 'drop-large' : ''} ${dragging ? 'drop-over' : ''}`}>
-        <BookUp size={empty ? 40 : 26} strokeWidth={1.5} />
-        <div>
-          <strong>{importing ? `Reading ${importing}` : empty ? 'Drop your first book here' : 'Drop a book here'}</strong>
-          <p>
-            {importing
-              ? 'Finding chapters and cleaning up the text.'
-              : 'PDF, EPUB, Word, text or HTML. Sonora finds the chapters and prepares the text for narration.'}
-          </p>
-        </div>
-        <FileButton className="button button-main" accept={ACCEPT} onFile={importBook} disabled={Boolean(importing)}>
-          Choose a file
-        </FileButton>
+        <button className="link quiet" onClick={() => setShowDeleted(true)}>Deleted books</button>
       </div>
-
-      <ul className="books">
-        {shown.map((book) => (
-          <BookCard key={book.id} book={book} onDelete={remove} job={jobs.find((j) => j.project_id === book.id && isActive(j))} />
-        ))}
-      </ul>
-      {query && !shown.length && <p>No book matches "{query}".</p>}
       {showDeleted && <DeletedBooks onClose={() => setShowDeleted(false)} onChange={load} />}
     </div>
   )

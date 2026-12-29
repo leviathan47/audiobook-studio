@@ -23,3 +23,13 @@ export const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' 
 
 export const when = (iso) =>
   new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+
+/** A guess from how long the job has taken so far. Empty until there is enough to go on. */
+export function timeLeft(job, now) {
+  const spent = (now - new Date(job.started_at)) / 1000
+  if (!job.started_at || spent < 15 || job.progress < 0.04 || job.attempts > 1) return ''
+  const left = (spent / job.progress) * (1 - job.progress)
+  return left < 60 ? 'Less than a minute left' : `About ${length(left)} left`
+}
+
+export const DOING = { narrate: 'Reading your book aloud', export: 'Making your audio files', publish: 'Making your video', read: 'Reading the scanned pages' }

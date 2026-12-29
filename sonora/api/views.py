@@ -1,6 +1,8 @@
 """What the interface receives: storage rows turned into plain JSON."""
 
 from ..jobs.narrate import chapter_state
+from ..manuscript.narration import sentences
+from ..publishing import artwork
 from ..storage import Storage
 
 CHARACTERS_PER_SECOND = 15.0
@@ -38,13 +40,28 @@ def project_summary(storage: Storage, project: dict) -> dict:
         "chapters": len(chapters), "ready": states.count("ready"),
         "duration": sum(c["render"]["duration"] for c, s in zip(chapters, states) if s != "none"),
         "estimate": estimate(sum(len(c["text"]) for c in chapters), project["settings"].narration.rate),
+        "look": artwork.look(project),
         "cover": f"/api/projects/{project['id']}/cover?v={project['updated_at']}",
     }
+
+
+def opening(chapters: list[dict]) -> str:
+    """The first words of the book, so a voice can be tried on them."""
+    text = next((c["text"] for c in chapters if c["included"] and c["kind"] == "chapter" and c["text"].strip()), "")
+    words = ""
+    for sentence in sentences(" ".join(text[:1200].split())):
+        if words and len(words) + len(sentence) > 240:
+            break
+        words = f"{words} {sentence}".strip()
+        if len(words) > 120:
+            break
+    return words[:380]
 
 
 def project_detail(storage: Storage, project: dict) -> dict:
     return {
         **project_summary(storage, project), "language": project["language"], "source_name": project["source_name"],
+        "opening": opening(storage.chapters(project["id"])),
         "settings": project["settings"].model_dump(), "report": project["report"],
         "chapters": [chapter_summary(storage, project, c) for c in storage.chapters(project["id"])],
     }

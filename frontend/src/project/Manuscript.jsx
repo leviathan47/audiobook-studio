@@ -113,14 +113,14 @@ function Editor({ project, chapter, isLast, accept, reload, onSelect }) {
       {chapter.error && <p className="note note-error">{chapter.error}</p>}
       <input className="sheet-title" aria-label="Chapter title" value={draft.title} maxLength={200} onChange={(e) => edit({ title: e.target.value })} />
       <div className="sheet-tools">
-        <button className="button" onClick={split}>
-          Split at cursor
+        <button className="button" title="Start a new chapter where the cursor is" onClick={split}>
+          Split here
         </button>
         <button className="button" onClick={join} disabled={isLast}>
           Join with next
         </button>
         <button className="button" onClick={original} disabled={!chapter.edited}>
-          Restore imported text
+          Undo my changes
         </button>
         <span className="hint">
           {plural(draft.text.split(/\s+/).filter(Boolean).length, 'word')}, about {length(chapter.estimate)}
@@ -208,7 +208,7 @@ export default function Manuscript({ book, project, start, busy }) {
 
   const select = (id) => {
     setPicked(id)
-    window.history.replaceState(null, '', `#/book/${project.id}/manuscript/${id}`)
+    window.history.replaceState(null, '', `#/book/${project.id}/text/${id}`)
   }
 
   async function run(work) {
@@ -247,8 +247,16 @@ export default function Manuscript({ book, project, start, busy }) {
   const narrator = project.settings.book.narrator ? `, narrated by ${project.settings.book.narrator}` : ''
 
   const reader = project.scanned > 0 && <ReadPages project={project} start={start} busy={busy} />
-  if (!chapters.length && reader) return <div className="page">{reader}</div>
+  if (!chapters.length && reader) return <div className="wrap page">{reader}</div>
+  const included = chapters.filter((c) => c.included).length
   return (
+    <div className="wrap">
+      <header className="step-head">
+        <h2>Check the chapters</h2>
+        <p>
+          Sonora will read {plural(included, 'chapter')} aloud. Untick anything you don't want to hear, and click a chapter to see or change its words.
+        </p>
+      </header>
     <div className="manuscript">
       <aside className="chapters">
         {project.report.warnings?.map((warning) => (
@@ -318,10 +326,10 @@ export default function Manuscript({ book, project, start, busy }) {
             <Plus size={16} /> Chapter
           </button>
           <button className="button" onClick={() => add({ title: 'Opening credits', text: `This is ${project.title}${by}${narrator}.`, credits: true, position: 0 })}>
-            <Plus size={16} /> Opening credits
+            <Plus size={16} /> Spoken opening
           </button>
           <button className="button" onClick={() => add({ title: 'Closing credits', text: `This has been ${project.title}${by}${narrator}. Thank you for listening.`, credits: true, position: chapters.length })}>
-            <Plus size={16} /> Closing credits
+            <Plus size={16} /> Spoken ending
           </button>
         </div>
         <Report report={project.report} />
@@ -337,6 +345,7 @@ export default function Manuscript({ book, project, start, busy }) {
           onSelect={select}
         />
       )}
+    </div>
     </div>
   )
 }

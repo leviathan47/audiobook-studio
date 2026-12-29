@@ -39,7 +39,9 @@ async def read_limited(upload: UploadFile, limit: int) -> bytes:
 
 
 def readable_title(filename: str) -> str:
-    return " ".join(re.sub(r"[_]+|(?<=\w)-(?=\w)", " ", Path(filename).stem).split())[:200] or "Untitled book"
+    title = " ".join(re.sub(r"[_]+|(?<=\w)-(?=\w)", " ", Path(filename).stem).split())[:200]
+    # "my-book.pdf" is a file name, "My book" is a title.
+    return title[:1].upper() + title[1:] or "Untitled book"
 
 
 def voices_in(settings: ProjectSettings) -> set[str]:

@@ -42,6 +42,7 @@ def probe(path):
 
 def test_import_narrate_listen(client, import_text):
     project = import_text()
+    assert project["opening"].startswith("The train came in late.") and set(project["look"]) >= {"room", "waves"}
     assert project["title"] == "The Winter Road"
     assert [c["title"] for c in project["chapters"]] == ["Chapter 1: Arrival", "Chapter 2: Departure"]
     job = narrate(client, project["id"])
@@ -140,6 +141,21 @@ def test_a_job_that_keeps_crashing_the_app_is_given_up(client, import_text):
     storage.update_job(job["id"], status="running", attempts=3)
     storage.recover_jobs()
     assert storage.job(job["id"])["status"] == "failed"
+
+
+def test_every_cover_is_readable():
+    from sonora.publishing.artwork import _PALETTES
+
+    def light(colour):
+        parts = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        parts = [p / 12.92 if p <= 0.04045 else ((p + 0.055) / 1.055) ** 2.4 for p in parts]
+        return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2]
+
+    def contrast(a, b):
+        high, low = sorted((light(a), light(b)), reverse=True)
+        return (high + 0.05) / (low + 0.05)
+    for room, _, text, spark in _PALETTES:
+        assert contrast(room, text) >= 6 and contrast(room, spark) >= 4.5, room
 
 
 def test_export_with_music(client, import_text, tmp_path):

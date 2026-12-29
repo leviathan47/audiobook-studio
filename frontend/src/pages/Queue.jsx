@@ -6,9 +6,9 @@ export default function Queue() {
   const active = jobs.filter(isActive).reverse()
   const past = jobs.filter((job) => !isActive(job))
   return (
-    <div className="page page-narrow">
+    <div className="wrap page page-plain">
       <header className="page-head">
-        <h1>Queue</h1>
+        <h1>Activity</h1>
       </header>
       {active.length ? (
         <ul className="jobs">
@@ -17,9 +17,9 @@ export default function Queue() {
           ))}
         </ul>
       ) : (
-        <p>Nothing is running. Open a book and press Narrate to start.</p>
+        <p>Nothing is running right now.</p>
       )}
-      <p className="hint">You can close this page while Sonora works. If the computer restarts, jobs continue where they stopped.</p>
+      <p className="hint">You can close this page while Sonora works. If the computer restarts, it carries on where it stopped.</p>
       {past.length > 0 && (
         <>
           <h2>Finished</h2>

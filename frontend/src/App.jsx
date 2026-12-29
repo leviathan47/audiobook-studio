@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AudioLines, Heart, Library as LibraryIcon, ListOrdered, Mic, Settings as SettingsIcon } from 'lucide-react'
+import { Heart } from 'lucide-react'
 import { JobsProvider } from './ui/JobsProvider'
 import { PlayerProvider } from './ui/PlayerProvider'
 import { ToastProvider } from './ui/ToastProvider'
@@ -20,69 +20,67 @@ function useRoute() {
   return hash.replace(/^#\/?/, '').split('/')
 }
 
-const LINKS = [
-  ['', 'Library', LibraryIcon],
-  ['queue', 'Queue', ListOrdered],
-  ['voices', 'Voices', Mic],
-  ['settings', 'Settings', SettingsIcon],
-]
+const LINKS = [['', 'My books'], ['voices', 'Voices'], ['settings', 'Settings']]
 
 // Set VITE_DONATE_URL in frontend/.env.local to show the link. Donating never unlocks anything.
 const DONATE_URL = import.meta.env.VITE_DONATE_URL
 
+function Activity() {
+  const active = useJobs().jobs.filter(isActive)
+  if (!active.length) return <a href="#/queue">Activity</a>
+  const job = active.find((j) => j.status === 'running') ?? active[0]
+  return (
+    <a href="#/queue" className="activity" aria-label={`Activity: ${active.length} running`}>
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" />
+        <circle cx="12" cy="12" r="9" pathLength="1" strokeDasharray={`${job.progress} 1`} />
+      </svg>
+      Working, {Math.round(job.progress * 100)}%
+    </a>
+  )
+}
+
 function Shell() {
   const [page, id, tab] = useRoute()
-  const { jobs, online } = useJobs()
-  const active = jobs.filter(isActive).length
+  const { online } = useJobs()
+  const known = ['queue', 'voices', 'settings'].includes(page)
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [page, id])
 
   return (
     <div className="shell">
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById('main').focus() }}>
         Skip to content
       </a>
-      <nav className="rail" aria-label="Main">
+      <header className={`top ${known ? 'top-plain' : ''}`}>
         <a className="brand" href="#/">
-          <AudioLines size={24} />
-          <span>Sonora</span>
+          <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
+            <circle cx="16" cy="16" r="13" /><circle cx="16" cy="16" r="8" /><circle className="brand-dot" cx="16" cy="16" r="3.2" />
+          </svg>
+          Sonora
         </a>
-        {LINKS.map(([path, label, Icon]) => {
-          const current = page === path || (path === '' && page === 'book')
-          return (
-            <a key={label} href={`#/${path}`} aria-current={current ? 'page' : undefined}>
-              <Icon size={19} />
-              <span>{label}</span>
-              {path === 'queue' && active > 0 && (
-                <b className="tally" aria-label={`${active} running`}>
-                  {active}
-                </b>
-              )}
-            </a>
-          )
-        })}
-        {DONATE_URL?.startsWith('https://') && (
-          <a className="donate" href={DONATE_URL} target="_blank" rel="noreferrer">
-            <Heart size={19} />
-            <span>Support Sonora</span>
-          </a>
-        )}
-      </nav>
+        <nav aria-label="Main">
+          {LINKS.map(([path, label]) => (
+            <a key={label} href={`#/${path}`} aria-current={page === path || (path === '' && !known) ? 'page' : undefined}>{label}</a>
+          ))}
+          <Activity />
+          {DONATE_URL?.startsWith('https://') && (
+            <a className="donate" href={DONATE_URL} target="_blank" rel="noreferrer"><Heart size={17} /> Support Sonora</a>
+          )}
+        </nav>
+      </header>
       <main id="main" tabIndex={-1}>
         {!online && (
           <p className="offline" role="alert">
             Sonora isn't answering. Check that its window is still open. This page reconnects by itself.
           </p>
         )}
-        {page === 'book' && id ? (
-          <Project key={id} id={id} tab={tab || 'manuscript'} />
-        ) : page === 'queue' ? (
-          <Queue />
-        ) : page === 'voices' ? (
-          <Voices />
-        ) : page === 'settings' ? (
-          <Settings />
-        ) : (
-          <Library />
-        )}
+        {page === 'book' && id ? <Project key={id} id={id} tab={tab || 'text'} />
+          : page === 'queue' ? <Queue />
+          : page === 'voices' ? <Voices />
+          : page === 'settings' ? <Settings />
+          : <Library />}
       </main>
     </div>
   )

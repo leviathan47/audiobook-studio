@@ -36,4 +36,4 @@ These matter if Sonora itself, or audio made with it, is sold. This is a list of
 - **Kokoro**, the offline voice model, is Apache 2.0, which allows commercial use. The package that runs it uses GPL parts (phonemizer and eSpeak NG). It is optional and installed separately.
 - **Piper** is GPL. It is also optional and installed separately.
 - **edge-tts** uses the voice service inside Microsoft's Edge browser, which is not a documented public service. It can change without notice. Check Microsoft's terms before selling recordings made with it. Azure Speech is the paid, licensed way to get similar voices and would fit in as another engine.
-- The bundled fonts, Literata and Instrument Sans, are under the Open Font License, which allows this use.
+- The bundled fonts, Literata and Schibsted Grotesk, are under the Open Font License, which allows this use.

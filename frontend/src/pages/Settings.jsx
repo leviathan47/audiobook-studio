@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
-import { CircleAlert, CircleCheck } from 'lucide-react'
+import { CircleAlert, CircleCheck, CirclePlus } from 'lucide-react'
 import { api } from '../api'
 import { bytes } from '../format'
 import { useToast } from '../ui/toast'
 
-function Status({ ready, title, children }) {
+function Status({ ready, extra, title, children }) {
   return (
     <li className="status">
-      {ready ? <CircleCheck className="good" size={20} /> : <CircleAlert className="bad" size={20} />}
+      {ready ? <CircleCheck className="good" size={20} /> : extra ? <CirclePlus size={20} /> : <CircleAlert className="bad" size={20} />}
       <div>
         <strong>{title}</strong>
         <p>{children}</p>
@@ -23,19 +23,19 @@ export default function Settings() {
     api.get('/system').then(setSystem).catch((error) => notify(error.message, { error: true }))
   }, [notify])
   return (
-    <div className="page page-narrow">
+    <div className="wrap page page-plain">
       <header className="page-head">
         <h1>Settings</h1>
       </header>
       {system && (
         <>
-          <h2>What Sonora needs</h2>
+          <h2>Is everything working?</h2>
           <ul className="statuses">
             <Status ready={system.ffmpeg.ready} title="FFmpeg, for audio and video">
               {system.ffmpeg.reason || 'Found and working.'}
             </Status>
             {system.engines.map((engine) => (
-              <Status key={engine.id} ready={engine.ready} title={engine.label}>
+              <Status key={engine.id} ready={engine.ready} extra={system.engines.some((other) => other.ready)} title={engine.ready ? engine.label : `${engine.label} (optional)`}>
                 {engine.reason || engine.description}
               </Status>
             ))}

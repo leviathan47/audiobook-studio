@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Pause, Play, RotateCcw, RotateCw, SkipBack, SkipForward, Volume2, VolumeX, X } from 'lucide-react'
+import { Maximize2, Pause, Play, RotateCcw, RotateCw, SkipBack, SkipForward, Volume2, VolumeX, X } from 'lucide-react'
 import { clock } from '../format'
 import { PlayerContext, savePosition } from './player'
+import { dressPlayer } from './look'
+import { Stage } from './Stage'
 import { Waveform } from './Waveform'
 import { useToast } from './toast'
 
@@ -16,6 +18,8 @@ export function PlayerProvider({ children }) {
   const [time, setTime] = useState(0)
   const [speed, setSpeed] = useState(1)
   const [muted, setMuted] = useState(false)
+  const [onStage, setOnStage] = useState(false)
+  const sound = useRef(null) // { context, analyser }, made the first time the listening room opens
   const notify = useToast()
 
   const chapter = track?.chapters[track.index] ?? null
@@ -42,7 +46,7 @@ export function PlayerProvider({ children }) {
         audio.current.play().catch(() => {})
         return
       }
-      load({ id: project.id, title: project.title }, chapters, index, at ?? 0)
+      load({ id: project.id, title: project.title, cover: project.cover, look: project.look }, chapters, index, at ?? 0)
     },
     [load, track],
   )
@@ -65,6 +69,19 @@ export function PlayerProvider({ children }) {
     const index = track.index + change
     if (index >= 0 && index < track.chapters.length) load(track.project, track.chapters, index, 0)
   }
+
+  const listen = useCallback(() => sound.current?.analyser, [])
+  const openStage = useCallback(() => {
+    if (!sound.current) {
+      const context = new AudioContext()
+      const analyser = context.createAnalyser()
+      context.createMediaElementSource(audio.current).connect(analyser)
+      analyser.connect(context.destination)
+      sound.current = { context, analyser }
+    }
+    sound.current.context.resume()
+    setOnStage(true)
+  }, [])
 
   const close = () => {
     audio.current.pause()
@@ -93,8 +110,8 @@ export function PlayerProvider({ children }) {
   }
 
   const value = useMemo(
-    () => ({ projectId: track?.project.id, chapter, playing, time, play, toggle, seek }),
-    [track, chapter, playing, time, play, toggle, seek],
+    () => ({ projectId: track?.project.id, chapter, playing, time, play, toggle, seek, openStage }),
+    [track, chapter, playing, time, play, toggle, seek, openStage],
   )
 
   return (
@@ -103,7 +120,10 @@ export function PlayerProvider({ children }) {
       <audio
         ref={audio}
         muted={muted}
-        onPlay={() => setPlaying(true)}
+        onPlay={() => {
+          sound.current?.context.resume()
+          setPlaying(true)
+        }}
         onPause={() => setPlaying(false)}
         onTimeUpdate={onTimeUpdate}
         onLoadedMetadata={(e) => {
@@ -115,8 +135,11 @@ export function PlayerProvider({ children }) {
           if (e.target.getAttribute('src')) notify("This chapter's audio couldn't be played. Narrate it again.", { error: true })
         }}
       />
+      {chapter && onStage && (
+        <Stage project={track.project} chapter={chapter} playing={playing} time={time} toggle={toggle} seek={seek} listen={listen} onClose={() => setOnStage(false)} />
+      )}
       {chapter && (
-        <section className="player" aria-label="Player">
+        <section className="player" aria-label="Player" style={dressPlayer(track.project.look)}>
           <div className="player-buttons">
             <button className="icon-button" aria-label="Previous chapter" disabled={!track.index} onClick={() => step(-1)}>
               <SkipBack size={18} />
@@ -140,6 +163,7 @@ export function PlayerProvider({ children }) {
             </button>
           </div>
           <a className="player-title" href={`#/book/${track.project.id}/listen`}>
+            <img src={track.project.cover} alt="" width="44" height="44" />
             <strong>{chapter.title}</strong>
             <span>{track.project.title}</span>
           </a>
@@ -177,6 +201,9 @@ export function PlayerProvider({ children }) {
           </select>
           <button className="icon-button" aria-label={muted ? 'Turn sound on' : 'Mute'} onClick={() => setMuted(!muted)}>
             {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+          </button>
+          <button className="icon-button" aria-label="Open the listening room" title="Listening room" onClick={openStage}>
+            <Maximize2 size={18} />
           </button>
           <button className="icon-button" aria-label="Close player" onClick={close}>
             <X size={18} />

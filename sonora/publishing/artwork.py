@@ -20,11 +20,12 @@ _FALLBACKS = [Path(p) for p in (
     "/usr/share/fonts/truetype/noto/NotoSansDevanagari-Regular.ttf",
     "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc",
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")]
-# (background, rings, title, highlight)
-_PALETTES = [("#173B3F", "#2F6B6A", "#F4F1E6", "#F2B33D"), ("#4A1F2E", "#8A3B4C", "#F7ECE6", "#E9A15B"),
-             ("#20305C", "#4560A6", "#EEF2FA", "#F0B95B"), ("#DDE4D3", "#8FA889", "#1E3328", "#B4472F"),
-             ("#E8B04A", "#C27D22", "#2B2113", "#7A2A1C"), ("#3A2A4F", "#6F5796", "#F3EEF8", "#E7B25A"),
-             ("#C9D9E4", "#7E9FB8", "#16293A", "#B0432C"), ("#2E3A24", "#667A4C", "#F2F1E2", "#E3B14C")]
+# (background, rings, title, highlight). The interface dresses each book's pages in the same colours.
+_PALETTES = [("#1E3AD7", "#6E85F7", "#FFFFFF", "#FFC83D"), ("#7A1230", "#BC4767", "#FFF1EC", "#FFA27A"),
+             ("#0B4F3C", "#36937A", "#F1FBEF", "#FFC04D"), ("#FF7A2F", "#FFB184", "#2A0F02", "#5A1400"),
+             ("#4B1D6B", "#8C55B5", "#FBF1FF", "#FFB347"), ("#FFB3CB", "#EE7BA4", "#3D0720", "#9E0C34"),
+             ("#005F6D", "#3AA3B0", "#EEFCFC", "#FFD25E"), ("#16213D", "#50639A", "#F3F5FC", "#FF8A75"),
+             ("#F6C12C", "#D4960A", "#2A1D00", "#852800"), ("#A9D4F5", "#67A7DA", "#0B2545", "#A01F10")]
 
 
 @functools.lru_cache(maxsize=256)
@@ -80,6 +81,17 @@ def _seed(project: dict) -> random.Random:
     return random.Random(hashlib.sha256(f"{project['title']}|{project['author']}".encode()).digest())
 
 
+def _waves(pick: random.Random) -> list[tuple[int, float, float]]:
+    return [(pick.randint(2, 9), pick.uniform(0, math.tau), pick.uniform(0.2, 1)) for _ in range(5)]
+
+
+def look(project: dict) -> dict:
+    """The colours and ring shape of a book's cover, for the interface."""
+    pick = _seed(project)
+    room, ring, text, spark = pick.choice(_PALETTES)
+    return {"room": room, "ring": ring, "text": text, "spark": spark, "waves": _waves(pick)}
+
+
 def _background(project: dict, width: int, height: int, centre: tuple[float, float], reach: float,
                 accented: bool = True):
     """Rings of sound whose wobble comes from the title, so every book gets its own."""
@@ -88,7 +100,7 @@ def _background(project: dict, width: int, height: int, centre: tuple[float, flo
     scale = 2
     image = Image.new("RGB", (width * scale, height * scale), palette[0])
     draw = ImageDraw.Draw(image)
-    waves = [(pick.randint(2, 9), pick.uniform(0, math.tau), pick.uniform(0.2, 1)) for _ in range(5)]
+    waves = _waves(pick)
     rings = 17
     cx, cy = centre[0] * width * scale, centre[1] * height * scale
     accent = pick.randint(5, 11) if accented else -1

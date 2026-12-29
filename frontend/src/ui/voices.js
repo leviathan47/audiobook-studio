@@ -35,6 +35,39 @@ export function voiceName(voices, id) {
   return id.split(':').pop()
 }
 
+const ACCENTS = {
+  US: 'American', GB: 'British', IN: 'Indian', AU: 'Australian', CA: 'Canadian', IE: 'Irish', NZ: 'New Zealand', ZA: 'South African',
+  MX: 'Mexican', ES: 'Spanish', AR: 'Argentine', BR: 'Brazilian', PT: 'European', FR: 'French', BE: 'Belgian', CH: 'Swiss',
+}
+
+/** "American, female" */
+export function describe(voice) {
+  const region = voice.locale.split('-').pop().toUpperCase()
+  let place = ''
+  try {
+    place = new Intl.DisplayNames(['en'], { type: 'region' }).of(region)
+  } catch {
+    // Not a country code. The language alone will do.
+  }
+  const accent = ACCENTS[region] && !(region === 'IN' && !voice.locale.startsWith('en')) ? ACCENTS[region] : place ? `${voice.language}, ${place}` : voice.language
+  return [accent, voice.gender.toLowerCase()].filter(Boolean).join(', ')
+}
+
+const STARTERS = ['Ava', 'Andrew', 'Hollie', 'Oliver', 'Emma', 'Brian']
+
+/** Six voices to begin with, in the language of the book, with the chosen one always among them. */
+export function starters(voices, language, chosenId) {
+  const code = (language || 'en').slice(0, 2).toLowerCase()
+  const fitting = voices.filter((v) => v.locale.toLowerCase().startsWith(code) && !v.name.includes('('))
+  const women = fitting.filter((v) => v.gender === 'Female')
+  const men = fitting.filter((v) => v.gender !== 'Female')
+  const mixed = fitting.flatMap((_, i) => [women[i], men[i]]).filter(Boolean)
+  const known = code === 'en' ? STARTERS.map((name) => fitting.find((v) => v.name === name && v.provider === 'edge')).filter(Boolean) : []
+  const list = [...new Set([...known, ...mixed])].slice(0, 6)
+  const chosen = voices.find((v) => v.id === chosenId)
+  return !chosen || list.includes(chosen) ? list : [chosen, ...list.slice(0, 5)]
+}
+
 /** Returns [idBeingPlayed, listen(voice, options)] */
 export function usePreview() {
   const audio = useRef(null)

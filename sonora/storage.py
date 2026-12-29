@@ -209,6 +209,14 @@ class Storage:
                        (project_id, position))
             return self._insert_chapter(db, project_id, position, **chapter)
 
+    def replace_chapters(self, project_id: str, chapters: list[dict], report: dict, language: str) -> None:
+        with self.connect() as db:
+            db.execute("DELETE FROM chapters WHERE project_id=?", (project_id,))
+            for position, chapter in enumerate(chapters):
+                self._insert_chapter(db, project_id, position, **chapter)
+            db.execute("UPDATE projects SET report=?, language=?, updated_at=? WHERE id=?",
+                       (json.dumps(report, ensure_ascii=False), language, now(), project_id))
+
     def split_chapter(self, chapter: dict, first: str, second: str, second_title: str) -> str:
         with self.connect() as db:
             db.execute("UPDATE chapters SET position=position+1 WHERE project_id=? AND position>?",

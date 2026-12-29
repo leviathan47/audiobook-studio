@@ -85,6 +85,9 @@
   .search input { outline: none; width: 13rem; }
   .search:focus-within { outline: 3px solid var(--color-signal); outline-offset: 2px; }
   .note { background: #fbeed0; border-radius: 0.4rem; padding: 0.55rem 0.8rem; font-size: 0.9rem; }
+  .read-pages { display: grid; gap: 0.75rem; max-width: 42rem; margin-bottom: 1rem; }
+  .read-pages-row { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; }
+  .read-pages label { display: grid; gap: 0.3rem; font-weight: 500; }
   .note-error { background: #f7dedb; }
   .meter { height: 0.4rem; border-radius: 1rem; background: rgb(47 90 94 / 0.25); overflow: hidden; }
   .meter span { display: block; height: 100%; background: var(--color-signal); transition: width 0.6s linear; }

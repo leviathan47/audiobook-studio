@@ -4,7 +4,7 @@ import { Meter } from './controls'
 import { isActive, useJobs } from './player'
 import { useToast } from './toast'
 
-const NAMES = { narrate: 'Narration', export: 'Export', publish: 'Publishing kit' }
+const NAMES = { narrate: 'Narration', export: 'Export', publish: 'Publishing kit', read: 'Reading scanned pages' }
 const STATES = { queued: 'Waiting', running: 'Working', done: 'Done', failed: 'Stopped', cancelled: 'Cancelled' }
 
 export function JobRow({ job, showBook = true }) {

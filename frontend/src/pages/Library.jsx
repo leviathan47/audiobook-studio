@@ -24,7 +24,9 @@ function BookCard({ book, job, onDelete }) {
         </>
       ) : (
         <p className="hint">
-          {left === 0 && book.chapters > 0
+          {book.scanned > 0 && !book.chapters
+            ? 'Scanned book, waiting to be read'
+            : left === 0 && book.chapters > 0
             ? `${length(book.duration)}, ready to export`
             : `${plural(left, 'chapter')} to narrate, about ${length(book.estimate)} in all`}
         </p>

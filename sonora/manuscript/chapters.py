@@ -188,7 +188,8 @@ def build_chapters(document: Document) -> tuple[list[Chapter], dict]:
         warnings.append("No chapter headings were found, so Sonora divided the book into parts of similar length. "
                         "Rename, split or merge them in the editor.")
     report = {
-        "format": document.format, "encoding": document.encoding, "pages": document.pages, "warnings": warnings,
+        "format": document.format, "encoding": document.encoding, "pages": document.pages,
+        "scanned": len(document.scanned), "warnings": warnings,
         "repairs": [{"what": what, "count": count} for what, count in repairs.items()],
         "removed": _collapse(document.removed),
     }

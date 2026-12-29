@@ -26,6 +26,7 @@ class FakeProvider(TTSProvider):
         self.calls = []
         self.fail_times = {}  # text fragment -> failures left
         self.error = TTSError("The test voice failed.")
+        self.volume = {}  # voice -> loudness, 1 when missing
         self.gate = None  # when set, speaking waits for it
 
     def voices(self):
@@ -42,7 +43,7 @@ class FakeProvider(TTSProvider):
                 raise self.error
         frequency = 220 if voice == "one" else 330
         length = max(0.2, len(text) / 60)
-        tone = array.array("h", (int(9000 * math.sin(i * math.tau * frequency / 16000) *
+        tone = array.array("h", (int(9000 * self.volume.get(voice, 1) * math.sin(i * math.tau * frequency / 16000) *
                                      (0.6 + 0.4 * math.sin(i / 900))) for i in range(int(length * 16000))))
         quiet = array.array("h", [0]) * 4800  # engines pad their speech with silence
         output = io.BytesIO()

@@ -23,6 +23,8 @@ class Document:
     encoding: str = ""
     pages: int = 0
     warnings: list[str] = field(default_factory=list)
+    # PDF pages that are pictures and haven't been read.
+    scanned: list[int] = field(default_factory=list)
     # Everything the reader left out of the manuscript, so nothing disappears silently.
     removed: list[dict] = field(default_factory=list)
 

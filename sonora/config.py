@@ -40,6 +40,10 @@ class Config:
     def kokoro_dir(self) -> Path:
         return self.data_dir / "voices" / "kokoro"
 
+    @property
+    def ocr_dir(self) -> Path:
+        return self.data_dir / "reading"
+
     def project_dir(self, project_id: str) -> Path:
         return self.projects_dir / project_id
 

@@ -34,6 +34,7 @@ def project_summary(storage: Storage, project: dict) -> dict:
     return {
         "id": project["id"], "title": project["title"], "author": project["author"],
         "created_at": project["created_at"], "updated_at": project["updated_at"],
+        "scanned": project["report"].get("scanned", 0),
         "chapters": len(chapters), "ready": states.count("ready"),
         "duration": sum(c["render"]["duration"] for c, s in zip(chapters, states) if s != "none"),
         "estimate": estimate(sum(len(c["text"]) for c in chapters), project["settings"].narration.rate),

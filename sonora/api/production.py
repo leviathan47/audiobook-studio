@@ -13,8 +13,10 @@ from pydantic import BaseModel, Field
 from .. import __version__
 from ..audio import ffmpeg
 from ..errors import Conflict, NotFound, SonoraError
+from ..ingest.ocr import LANGUAGES
 from ..jobs.exporting import FORMATS, safe_name
 from ..jobs.narrate import chapter_state
+from ..jobs.reading import require_untouched
 from ..publishing import metadata
 from ..tts.base import TTSError
 from .projects import store
@@ -84,9 +86,13 @@ def submit(request: Request, project_id: str, type: str, params: dict) -> dict:
     storage = store(request)
     project = storage.project(project_id)
     found = ffmpeg.status()
-    if found["path"] is None:
+    if type == "read":
+        if not project["report"].get("scanned"):
+            raise Conflict("This book has no scanned pages left to read.")
+        require_untouched(storage, project_id)
+    elif found["path"] is None:
         raise SonoraError(found["reason"], status=503)
-    if type != "narrate":
+    if type in ("export", "publish"):
         if not project["settings"].rights:
             raise SonoraError("Say what right you have to this book first.")
         chapters = [c for c in storage.chapters(project_id) if c["included"]]
@@ -112,6 +118,21 @@ def export(request: Request, project_id: str, body: Export):
 @router.post("/projects/{project_id}/publish", status_code=202)
 def publish(request: Request, project_id: str, body: Publishing):
     return submit(request, project_id, "publish", body.model_dump())
+
+
+class Reading(BaseModel):
+    language: Literal[tuple(LANGUAGES)] = "eng"
+
+
+@router.get("/reading-languages")
+def reading_languages():
+    return [{"id": item["id"], "name": item["name"]} for item in LANGUAGES.values()]
+
+
+@router.post("/projects/{project_id}/read", status_code=202)
+def read(request: Request, project_id: str, body: Reading):
+    """Recognise the text on scanned pages."""
+    return submit(request, project_id, "read", body.model_dump())
 
 
 @router.get("/jobs")

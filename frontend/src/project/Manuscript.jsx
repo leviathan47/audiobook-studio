@@ -162,9 +162,41 @@ function Report({ report }) {
   )
 }
 
+function ReadPages({ project, start, busy }) {
+  const [languages, setLanguages] = useState([])
+  const [language, setLanguage] = useState('eng')
+  const notify = useToast()
+  useEffect(() => {
+    api.get('/reading-languages').then(setLanguages).catch((error) => notify(error.message, { error: true }))
+  }, [notify])
+  return (
+    <section className="read-pages">
+      <h2>{project.chapters.length ? 'Some pages are scanned pictures' : 'This book is made of scanned pictures'}</h2>
+      <p>
+        Sonora can read the words on {plural(project.scanned, 'page')} and find the chapters. It happens on this
+        computer. The first time you use a language, Sonora downloads a small file for it.
+      </p>
+      <div className="read-pages-row">
+        <label>
+          Language of the book
+          <select className="input" value={language} onChange={(e) => setLanguage(e.target.value)}>
+            {languages.map((item) => (
+              <option key={item.id} value={item.id}>{item.name}</option>
+            ))}
+          </select>
+        </label>
+        <button className="button button-main" disabled={busy || !languages.length} onClick={() => start('read', { language })}>
+          Read the pages
+        </button>
+      </div>
+      <p className="hint">Reading is slower than opening a normal PDF. You can close this page while it works.</p>
+    </section>
+  )
+}
+
 const MARKS = { ready: 'Narrated', outdated: 'Changed since it was narrated', none: 'Not narrated' }
 
-export default function Manuscript({ book, project }) {
+export default function Manuscript({ book, project, start, busy }) {
   const notify = useToast()
   const linked = window.location.hash.split('/')[4]
   const [picked, setPicked] = useState(linked)
@@ -214,12 +246,20 @@ export default function Manuscript({ book, project }) {
   const by = project.author ? `, written by ${project.author}` : ''
   const narrator = project.settings.book.narrator ? `, narrated by ${project.settings.book.narrator}` : ''
 
+  const reader = project.scanned > 0 && <ReadPages project={project} start={start} busy={busy} />
+  if (!chapters.length && reader) return <div className="page">{reader}</div>
   return (
     <div className="manuscript">
       <aside className="chapters">
         {project.report.warnings?.map((warning) => (
           <p key={warning} className="note">{warning}</p>
         ))}
+        {reader}
+        {project.report.read && (
+          <p className="note">
+            Sonora read this book from {plural(project.report.read.pages, 'scanned page')}. Look through the text, because some letters may be wrong.
+          </p>
+        )}
         <ol aria-label="Chapters">
           {chapters.map((chapter, index) => (
             <li

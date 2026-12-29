@@ -191,5 +191,7 @@ def plan_chapter(title: str, text: str, book: ProjectSettings, chapter: ChapterS
 
 
 def plan_hash(segments: list[Segment], loudness: str) -> str:
-    content = json.dumps([RENDER_VERSION, loudness, [asdict(s) for s in segments]], ensure_ascii=False)
+    # Chapters with several voices are balanced since version 2. The others sound the same as before.
+    version = RENDER_VERSION if len({s.voice for s in segments}) < 2 else 2
+    content = json.dumps([version, loudness, [asdict(s) for s in segments]], ensure_ascii=False)
     return hashlib.sha256(content.encode()).hexdigest()[:20]

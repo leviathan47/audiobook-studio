@@ -66,8 +66,8 @@ export default function Project({ id, tab }) {
           <div>
             <h1>{project.title}</h1>
             <p>
-              {[project.author, plural(project.chapters.filter((c) => c.included).length, 'chapter'),
-                waiting.length ? `about ${length(project.estimate)}` : length(project.duration)].filter(Boolean).join(', ')}
+              {[project.author, project.chapters.length === 0 && project.scanned > 0 ? plural(project.scanned, 'scanned page') : plural(project.chapters.filter((c) => c.included).length, 'chapter'),
+                project.chapters.length === 0 ? null : waiting.length ? `about ${length(project.estimate)}` : length(project.duration)].filter(Boolean).join(', ')}
             </p>
           </div>
           <span className="saving" role="status">{book.saving}</span>

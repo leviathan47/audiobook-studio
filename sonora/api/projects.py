@@ -70,7 +70,7 @@ async def import_book(request: Request, file: UploadFile = File(...), voice: str
     def work():
         document = read_book(name, data, storage.config.max_unpacked_bytes)
         chapters, report = build_chapters(document)
-        if not chapters:
+        if not chapters and not document.scanned:
             raise SonoraError("No readable text was found in this file.")
         project_id = new_id()
         folder = storage.config.project_dir(project_id) / "source"

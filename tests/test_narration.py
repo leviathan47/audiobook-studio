@@ -1,4 +1,4 @@
-from sonora.manuscript.narration import MAX_SEGMENT, plan_chapter, sentences, split_long, suggest_cast
+from sonora.manuscript.narration import MAX_SEGMENT, Segment, plan_chapter, sentences, split_long, suggest_cast
 from sonora.settings import Audio, CastMember, ChapterSettings, Narration, ProjectSettings, Pronunciation
 
 BOOK = ProjectSettings(narration=Narration(voice="fake:one"))
@@ -55,3 +55,19 @@ def test_pronunciations_match_whole_words():
 def test_cast_suggestions_count_speakers():
     text = "“Hi,” said Anna.\n\n“Oh,” Anna said.\n\n“What?” he asked.\n\nMr. Hall replied, “No.”\n\n“So,” said Mr. Hall."
     assert suggest_cast([text]) == [{"name": "Anna", "lines": 2}, {"name": "Mr. Hall", "lines": 2}]
+
+
+def test_voices_are_balanced(config, provider, tmp_path):
+    import threading
+
+    from sonora.audio.render import balance
+    from sonora.tts.engine import SpeechEngine
+    config.create_folders()
+    provider.volume["two"] = 0.25
+    engine = SpeechEngine(config, [provider])
+    segments = [Segment("A long enough passage to measure, " * 4, f"fake:{name}", 0, 0, 0.5)
+                for name in ("one", "two")]
+    speech = [engine.speak(s.text, s.voice) for s in segments]
+    gains = balance(segments, speech, threading.Event())
+    assert gains["fake:two"] == 0 and -12 <= gains["fake:one"] < -9
+    assert balance(segments[:1], speech[:1]) == {"fake:one": 0}

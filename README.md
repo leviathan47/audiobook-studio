@@ -55,7 +55,7 @@ Only use books you wrote, books in the public domain, or books you have permissi
 
 ## Known limits
 
-- Scanned PDFs need text recognition (OCR) first.
+- Scanned PDFs are read on your computer. Expect a few wrong letters, so look through the text before narrating.
 - Sonora is for one person on one computer. It has no accounts and refuses connections from other computers.
 
 ## For developers

@@ -22,7 +22,9 @@ def _check_zip(data: bytes, label: str, max_unpacked: int) -> None:
         raise SonoraError(f"This {label} file is password protected. Remove the password and import it again.")
 
 
-def read_book(filename: str, data: bytes, max_unpacked: int = 800 * 1024 * 1024) -> Document:
+def read_book(filename: str, data: bytes, max_unpacked: int = 800 * 1024 * 1024,
+              ocr: dict[int, list] | None = None) -> Document:
+    """`ocr` holds the lines recognised on scanned PDF pages, by page number."""
     suffix = Path(filename).suffix.lower()
     label = FORMATS.get(suffix)
     if label is None:
@@ -46,14 +48,14 @@ def read_book(filename: str, data: bytes, max_unpacked: int = 800 * 1024 * 1024)
         from .text import read_text as reader
 
     try:
-        document = reader(data)
+        document = reader(data, ocr) if label == "PDF" else reader(data)
     except SonoraError:
         raise
     except Exception as error:
         raise SonoraError(f"This {label} file is damaged or uses something Sonora can't read.") from error
 
     document.format = label
-    if not any(block.text.strip() for block in document.blocks):
+    if not document.scanned and not any(block.text.strip() for block in document.blocks):
         raise SonoraError("No readable text was found in this file.")
     return document
 

@@ -18,8 +18,8 @@ _WINDOW = RATE // 100
 _QUIET = 110  # about -50 dB
 
 
-def decode(path: Path, cancel=None) -> bytes:
-    return ffmpeg.run(["-i", path, "-ac", "1", "-ar", RATE, "-f", "s16le", "pipe:1"], binary=True, cancel=cancel)
+def decode(path: Path, cancel=None, gain: float = 0) -> bytes:
+    return ffmpeg.run(["-i", path, "-af", f"volume={gain:.2f}dB", "-ac", "1", "-ar", RATE, "-f", "s16le", "pipe:1"], binary=True, cancel=cancel)
 
 
 def trim(pcm: bytes) -> tuple[bytes, float]:
@@ -41,6 +41,23 @@ def trim(pcm: bytes) -> tuple[bytes, float]:
     begin = max(0, first - 4 * _WINDOW)
     end = min(len(samples), last + 9 * _WINDOW)
     return pcm[begin * 2:end * 2], begin / RATE
+
+
+def balance(segments: list[Segment], speech: list[CachedSpeech], cancel=None) -> dict[str, float]:
+    """How much to turn each voice down, in dB, so that all of them are as loud as the quietest."""
+    voices = {segment.voice for segment in segments}
+    if len(voices) < 2:
+        return dict.fromkeys(voices, 0.0)
+    levels = {}
+    for voice in voices:
+        # The longest passages give the steadiest measurement.
+        longest = sorted((i for i, s in enumerate(segments) if s.voice == voice), key=lambda i: -len(segments[i].text))
+        measured = [quality.measure(speech[i].path, cancel)["lufs"] for i in longest[:5]]
+        measured = [level for level in measured if level is not None and level > -60]
+        if measured:
+            levels[voice] = sum(measured) / len(measured)
+    quietest = min(levels.values(), default=0)
+    return {voice: max(-12.0, quietest - levels.get(voice, quietest)) for voice in voices}
 
 
 def _synthesise(engine: SpeechEngine, segments: list[Segment], cancel, progress) -> list[CachedSpeech]:
@@ -102,6 +119,7 @@ def render_chapter(engine: SpeechEngine, segments: list[Segment], folder: Path, 
     if not segments:
         raise SonoraError("This chapter has no words to narrate. Add text, or leave the chapter out.")
     speech = _synthesise(engine, segments, cancel, progress)
+    gains = balance(segments, speech, cancel)
     folder.mkdir(parents=True, exist_ok=True)
     raw = folder / f"{name}.raw.wav"
     flac, mp3 = folder / f"{name}.flac", folder / f"{name}.mp3"
@@ -118,7 +136,7 @@ def render_chapter(engine: SpeechEngine, segments: list[Segment], folder: Path, 
             for index, (segment, item) in enumerate(zip(segments, speech)):
                 if cancel.is_set():
                     raise Cancelled
-                pcm, cut = trim(decode(item.path, cancel))
+                pcm, cut = trim(decode(item.path, cancel, gains[segment.voice]))
                 length = len(pcm) // 2
                 if not length:
                     raise SonoraError(f"The voice stayed silent for: \"{segment.text[:60]}\"")

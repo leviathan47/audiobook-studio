@@ -145,6 +145,30 @@ def test_copyright_page_before_the_first_chapter_is_not_narrated():
     assert "All rights reserved" in chapters[0].text
 
 
+def test_pdf_chapters_marked_only_by_a_plain_title():
+    names = ["The Long Road", "A Quiet Town", "Home Again"]
+    pages = []
+    for name in names:
+        pages += [[(11, name), (11, "It began in the morning, as things do.")], [(11, "Then it was over.")]]
+    chapters, report = chapters_of("a.pdf", make_pdf(pages))
+    assert titles(chapters) == names
+    assert "look like titles" in report["warnings"][0]
+
+
+def test_pdf_footnotes_are_set_aside_not_lost():
+    document = pymupdf.open()
+    page = document.new_page()
+    page.insert_text((72, 100), "Chapter 1", fontsize=18)
+    page.insert_text((72, 140), "The river ran east for many miles.", fontsize=11)
+    page.insert_text((72, 154), "In 1840 there were 3 bridges.", fontsize=11)
+    page.insert_text((72, 700), "1 See the old survey of the river.", fontsize=8)
+    page.insert_text((72, 710), "It was printed twice.", fontsize=8)
+    chapters, report = chapters_of("a.pdf", document.tobytes())
+    assert chapters[0].text == "The river ran east for many miles. In 1840 there were 3 bridges."
+    assert ("Footnote", "1 See the old survey of the river. It was printed twice.") in {
+        (r["reason"], r["text"]) for r in report["removed"]}
+
+
 def test_pdf_bookmarks_name_the_chapters():
     data = make_pdf([[(11, "It started quietly.")], [(11, "It ended loudly.")]], header="",
                     toc=[[1, "Quiet", 1], [1, "Loud", 2]])
@@ -153,12 +177,24 @@ def test_pdf_bookmarks_name_the_chapters():
     assert chapters[1].text == "It ended loudly."
 
 
-def test_scanned_and_locked_pdfs_are_explained():
+def test_scanned_pages_are_recognised_even_with_an_app_stamp():
     document = pymupdf.open()
     picture = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 40, 40), False)
-    document.new_page().insert_image(pymupdf.Rect(0, 0, 400, 400), pixmap=picture)
-    with pytest.raises(SonoraError, match="scanned"):
-        read_book("a.pdf", document.tobytes())
+    for _ in range(4):
+        page = document.new_page()
+        page.insert_image(page.rect, pixmap=picture, keep_proportion=False)
+        page.insert_text((400, 830), "Scanned by an app", fontsize=8)
+    found = read_book("a.pdf", document.tobytes())
+    assert found.scanned == [1, 2, 3, 4] and not found.blocks
+    lines = [{"text": t, "x0": 70, "x1": 500, "y0": 100 + 30 * i, "y1": 100 + 30 * i + h, "block": i, "notes": [],
+              "bold": False, "size": h} for i, (t, h) in enumerate([("Chapter 1", 14), ("It began.", 10), ("Then", 11)])]
+    pages = {n: [{**line, "text": line["text"].replace("1", str(n))} for line in lines] for n in range(1, 5)}
+    read = read_book("a.pdf", document.tobytes(), ocr=pages)
+    assert not read.scanned
+    assert titles(build_chapters(read)[0]) == [f"Chapter {n}" for n in range(1, 5)]
+
+
+def test_locked_pdfs_are_explained():
     locked = pymupdf.open()
     locked.new_page().insert_text((72, 72), "Secret")
     data = locked.tobytes(encryption=pymupdf.PDF_ENCRYPT_AES_256, user_pw="x", owner_pw="y")

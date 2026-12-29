@@ -16,6 +16,7 @@ from ..errors import SonoraError
 from ..jobs.exporting import make_export, make_publish
 from ..jobs.manager import JobManager
 from ..jobs.narrate import make_narrate
+from ..jobs.reading import make_read
 from ..legacy import import_legacy
 from ..logs import configure_logging
 from ..storage import Storage
@@ -39,7 +40,8 @@ def create_app(config: Config | None = None, engine: SpeechEngine | None = None)
             "narrate": make_narrate(storage, app.state.engine),
             "export": make_export(storage),
             "publish": make_publish(storage),
-        }, lanes=(("narrate",), ("export", "publish")))
+            "read": make_read(storage),
+        }, lanes=(("narrate",), ("export", "publish"), ("read",)))
         threading.Thread(target=import_legacy, args=(storage,), daemon=True, name="legacy-import").start()
         app.state.jobs.start()
         log.info("started", extra={"version": __version__, "data_dir": str(config.data_dir)})

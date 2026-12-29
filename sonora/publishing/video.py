@@ -22,7 +22,7 @@ def make(project: dict, root: Path, assembly: Assembly, work: Path, target: Path
     lines.append(f"file '{card.name}'")  # FFmpeg needs the last picture repeated
     playlist = cards / "cards.txt"
     playlist.write_text("\n".join(lines), encoding="utf-8")
-    ffmpeg.run(["-f", "concat", "-safe", "0", "-i", playlist, "-f", "concat", "-safe", "0", "-i", assembly.playlist,
+    ffmpeg.run(["-xerror", "-f", "concat", "-safe", "0", "-i", playlist, "-f", "concat", "-safe", "0", "-i", assembly.playlist,
                 "-map", "0:v", "-map", "1:a", "-vf", f"fps={FPS},format=yuv420p", "-c:v", "libx264", "-preset", "fast",
                 "-tune", "stillimage", "-crf", "20", "-g", str(FPS * 10), "-c:a", "aac", "-b:a", "192k",
                 "-ar", "48000", "-t", f"{assembly.duration:.3f}", "-movflags", "+faststart", target],

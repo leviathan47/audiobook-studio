@@ -28,6 +28,12 @@ def change_settings(client, project, **changes):
     return response.json()
 
 
+def decoded_seconds(path):
+    """Counts real sound. A damaged file can claim a length it doesn't have."""
+    return len(ffmpeg.run(["-i", path, "-map", "0:a:0", "-ac", "1", "-ar", "8000", "-f", "s16le", "pipe:1"],
+                          binary=True)) / 2 / 8000
+
+
 def probe(path):
     log = ffmpeg.run(["-i", path, "-f", "null", "-"]).split("Output #0")[0]
     hours, minutes, seconds = re.search(r"Duration: (\d+):(\d+):([\d.]+)", log).groups()
@@ -159,6 +165,7 @@ def test_export_with_music(client, import_text, tmp_path):
         log, length = probe(root / name)
         if not name.endswith("aac"):
             assert length == pytest.approx(manifest["duration"], abs=0.12), name
+        assert decoded_seconds(root / name) == pytest.approx(manifest["duration"], abs=0.12), name
         assert "44100 Hz" in log
         if name.endswith(("m4b", "mp3")):
             assert len(re.findall(r"Chapter #0:\d+", log)) == 4 and "Chapter 2: Departure" in log
@@ -186,6 +193,7 @@ def test_publishing_kit(client, import_text):
     root = client.app.state.storage.config.project_dir(pid) / "exports" / "publish"
     details = json.loads((root / "metadata.json").read_text(encoding="utf-8"))
     log, length = probe(root / "video.mp4")
+    assert decoded_seconds(root / "video.mp4") == pytest.approx(details["duration"], abs=0.12)
     assert "1920x1080" in log and length == pytest.approx(details["duration"], abs=0.6)
     assert details["timestamps"].startswith("0:00 Chapter 1: Arrival\n0:")
     assert "computer-generated" in details["description"]

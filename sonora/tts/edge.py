@@ -80,10 +80,11 @@ class EdgeProvider(TTSProvider):
     def speak(self, text: str, voice: str, rate: int = 0, pitch: int = 0) -> Speech:
         try:
             speech = asyncio.run(asyncio.wait_for(self._stream(text, voice, rate, pitch), 180))
-        except ValueError as error:
-            raise TTSError(f"The voice \"{voice}\" isn't valid.", retry=False) from error
         except edge_errors.NoAudioReceived as error:
             raise TTSError("The voice service returned no audio. The voice may not support this language.") from error
+        except aiohttp.ClientConnectorCertificateError as error:  # also a ValueError, so it must come first
+            raise TTSError("The secure connection to the Microsoft voice service was refused. Antivirus or company "
+                           "network software can cause this.", retry=False, offline=True) from error
         except aiohttp.ClientConnectorError as error:
             raise TTSError("Sonora can't reach the Microsoft voice service. Check your internet connection.",
                            offline=True) from error
@@ -94,6 +95,8 @@ class EdgeProvider(TTSProvider):
                            "Updating the edge-tts package usually fixes this.", offline=not busy) from error
         except (edge_errors.EdgeTTSException, aiohttp.ClientError, asyncio.TimeoutError, OSError) as error:
             raise TTSError("The connection to the voice service was interrupted.") from error
+        except ValueError as error:
+            raise TTSError(f"The voice \"{voice}\" isn't valid.", retry=False) from error
         if not speech.audio:
             raise TTSError("The voice service returned no audio.")
         return speech

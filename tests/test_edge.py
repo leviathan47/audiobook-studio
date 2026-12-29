@@ -43,6 +43,7 @@ def test_audio_and_sentence_times(edge, monkeypatch):
 @pytest.mark.parametrize("error,offline,retry", [
     (edge_tts.exceptions.NoAudioReceived("x"), False, True),
     (aiohttp.ClientConnectorError(None, OSError("x")), True, True),
+    (aiohttp.ClientConnectorCertificateError(None, ValueError("x")), True, False),
     (ValueError("bad voice"), False, False),
 ])
 def test_errors_are_explained(edge, monkeypatch, error, offline, retry):

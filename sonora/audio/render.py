@@ -123,9 +123,11 @@ def render_chapter(engine: SpeechEngine, segments: list[Segment], folder: Path, 
                 if not length:
                     raise SonoraError(f"The voice stayed silent for: \"{segment.text[:60]}\"")
                 start = clock / RATE
-                for mark in item.marks or []:
+                for number, mark in enumerate(item.marks):
                     begin = max(0.0, mark.start - cut)
-                    end = min(length / RATE, max(begin + 0.1, mark.end - cut))
+                    # Edge's sentences overlap by a moment, so each ends no later than the next begins.
+                    later = item.marks[number + 1].start - cut if number + 1 < len(item.marks) else length / RATE
+                    end = min(length / RATE, later, mark.end - cut)
                     if begin < end:
                         marks.append([round(start + begin, 3), round(start + end, 3), mark.text])
                 if not item.marks:

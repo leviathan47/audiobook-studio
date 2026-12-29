@@ -2,7 +2,6 @@
 
 ## Open
 
-- [ ] Narrate with a real Edge voice, and check sentence times and pace. The Edge service couldn't be reached while this version was built, so that engine is tested against a stand-in.
 - [ ] Try `start.bat` on Windows 11.
 - [ ] Listen to a complete book from start to finish.
 - [ ] Even out volume between different character voices. Volume is set for each chapter, not each voice.
@@ -23,3 +22,4 @@
 - [x] M4B, MP3, AAC and WAV exports with chapters, cover and manifest
 - [x] Video, thumbnail, subtitles and description
 - [x] New interface
+- [x] Real Edge voices, checked with English and Hindi voices

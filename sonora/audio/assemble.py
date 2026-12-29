@@ -43,7 +43,11 @@ def _quote(path: Path) -> str:
 
 def assemble(chapters: list[dict], settings: ProjectSettings, audio_dir: Path, asset_dir: Path, work: Path,
              cancel, progress) -> Assembly:
-    """Prepare every piece in `work` and list them in playing order. `progress` receives 0 to 1."""
+    """Prepare every piece in `work` and list them in playing order. `progress` receives 0 to 1.
+
+    The pieces are WAV on purpose. Joining FLAC files whose block sizes differ makes FFmpeg drop audio
+    while still reporting success.
+    """
     if not chapters:
         raise Conflict("There are no narrated chapters to export yet.")
     work.mkdir(parents=True, exist_ok=True)
@@ -60,15 +64,16 @@ def assemble(chapters: list[dict], settings: ProjectSettings, audio_dir: Path, a
 
     def music(slot: str, title: str):
         if slot in settings.assets:
-            source = work / f"{slot}.src.flac"
+            source, levelled = work / f"{slot}.src.wav", work / f"{slot}.flac"
             ffmpeg.run(["-i", asset_dir / settings.assets[slot], "-map", "0:a:0", "-ac", "1", "-ar", RATE,
                         "-sample_fmt", "s16", source], cancel=cancel)
-            master(source, work / f"{slot}.flac", settings.audio.loudness, cancel)
-            add(title, work / f"{slot}.flac", chapter=False)
+            master(source, levelled, settings.audio.loudness, cancel)
+            ffmpeg.run(["-i", levelled, work / f"{slot}.wav"], cancel=cancel)
+            add(title, work / f"{slot}.wav", chapter=False)
 
     gap = None
     if settings.audio.chapter_gap > 0:
-        gap = work / "gap.flac"
+        gap = work / "gap.wav"
         ffmpeg.run(["-f", "lavfi", "-i", f"anullsrc=r={RATE}:cl=mono", "-t", settings.audio.chapter_gap,
                     "-sample_fmt", "s16", gap], cancel=cancel)
 
@@ -83,23 +88,22 @@ def assemble(chapters: list[dict], settings: ProjectSettings, audio_dir: Path, a
         pause()
     for index, chapter in enumerate(chapters):
         source = audio_dir / chapter["render"]["file"]
-        if source.suffix != ".flac":  # narrated with the first version of Sonora
-            ffmpeg.run(["-i", source, "-map", "0:a:0", "-ac", "1", "-ar", RATE, "-sample_fmt", "s16",
-                        work / f"old-{index:04d}.flac"], cancel=cancel)
-            source = work / f"old-{index:04d}.flac"
+        piece = work / f"chapter-{index:04d}.wav"
+        shape = ["-ar", RATE, "-ac", "1", "-c:a", "pcm_s16le", piece]
         if "ambience" in settings.assets:
-            mixed = work / f"chapter-{index:04d}.flac"
             fade = max(0.0, chapter["render"]["duration"] - 2)
             ffmpeg.run(["-i", source, "-stream_loop", "-1", "-i", asset_dir / settings.assets["ambience"],
                         "-filter_complex",
+                        f"[0:a:0]aformat=sample_rates={RATE}:channel_layouts=mono[voice];"
                         f"[1:a:0]aformat=sample_rates={RATE}:channel_layouts=mono,volume={settings.audio.ambience_db}dB,"
                         f"afade=t=in:d=2,afade=t=out:st={fade:.2f}:d=2[bed];"
-                        "[0:a][bed]amix=inputs=2:duration=first:normalize=0[out]",
-                        "-map", "[out]", "-ar", RATE, "-ac", "1", "-sample_fmt", "s16", mixed], cancel=cancel)
-            source = mixed
+                        "[voice][bed]amix=inputs=2:duration=first:normalize=0[out]",
+                        "-map", "[out]", *shape], cancel=cancel)
+        else:
+            ffmpeg.run(["-i", source, "-map", "0:a:0", *shape], cancel=cancel)
         if index:
             pause()
-        add(chapter["title"], source, chapter["render"].get("marks", []))
+        add(chapter["title"], piece, chapter["render"].get("marks", []))
         progress((index + 1) / len(chapters))
     if "outro" in settings.assets:
         pause()

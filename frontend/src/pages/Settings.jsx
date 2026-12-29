@@ -39,8 +39,8 @@ export default function Settings() {
                 {engine.reason || engine.description}
               </Status>
             ))}
-            <Status ready={system.free_bytes > 5e9} title="Free disk space">
-              {bytes(system.free_bytes)} free. A ten-hour book uses about 3 GB while it is being made.
+            <Status ready={system.free_bytes > 6e9} title="Free disk space">
+              {bytes(system.free_bytes)} free. A ten-hour book needs about 6 GB while it is being made.
             </Status>
           </ul>
           <h2>Where your books are kept</h2>

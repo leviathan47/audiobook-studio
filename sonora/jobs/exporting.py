@@ -102,7 +102,8 @@ def _export(context, project, chapters, root, work, wanted) -> str:
     tags = {"title": project["title"], "album": project["title"], "artist": project["author"],
             "album_artist": project["author"], "composer": book.narrator, "publisher": book.publisher,
             "date": book.year, "genre": book.genre, "comment": book.description, "copyright": book.copyright}
-    whole = ["-f", "concat", "-safe", "0", "-i", assembly.playlist]
+    # -xerror: stop on damaged input instead of quietly writing a shorter book.
+    whole = ["-xerror", "-f", "concat", "-safe", "0", "-i", assembly.playlist]
     picture = ["-c:v", "copy", "-disposition:v:0", "attached_pic"]
     files: list[dict] = []
 

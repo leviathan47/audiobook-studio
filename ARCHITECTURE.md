@@ -23,7 +23,7 @@ backend/main.py, app/core/   kept so older commands and imports still work
 3. **Plan.** `plan_chapter` turns text and settings into `Segment`s: words, voice, speed, pitch and the pause that follows. A segment is one paragraph, or part of one when a character speaks. The plan's hash is stored with the finished audio, so a chapter is out of date exactly when its plan has changed.
 4. **Speech.** `SpeechEngine` looks in the cache, keyed by engine, voice, speed, pitch and text. Otherwise it calls the engine, with up to four attempts.
 5. **Chapter.** Silence around each segment is cut and the planned pause added. One gain change sets the volume, and a limiter catches peaks. The result is a FLAC master, a listening MP3, sentence times and a waveform outline.
-6. **Book.** `assemble` adds music, ambience and gaps, and lists every piece with its exact start. Audio files, chapter marks, subtitles and video all use that one list, so they agree.
+6. **Book.** `assemble` adds music, ambience and gaps, and lists every piece with its exact start. The pieces are WAV because joining FLAC files can lose audio. Audio files, chapter marks, subtitles and video all use that one list, so they agree.
 
 ## Rules worth keeping
 
